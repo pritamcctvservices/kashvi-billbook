@@ -49,7 +49,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <div class="card"><h3>AI Key Setup</h3><input id="apiKeyInput" placeholder="Gemini API Key yaha paste karo">
 <button class="y" onclick="saveApiKey()">KEY SAVE KARO</button><p class="small" id="keyStatus"></p></div>
 <div class="card"><h3 style="margin:0">Recent</h3><div id="recent"></div></div></div>
-<div id="p-setting" class="hidden"><div class="card"><h3 style="margin:0">Setting</h3><p class="small">Backup aur Reset yaha rakha hai, taaki Home page se galti se dab na jaye.</p></div><div class="card"><h3 style="margin:0">Backup</h3><br><button class="y" onclick="exportData()">BACKUP DOWNLOAD</button><br><br><label><b>BACKUP RESTORE</b></label><input type="file" accept=".json" onchange="importData(event)"><br></div><div class="card"><h3 style="margin:0;color:red">Danger</h3><p class="small">DATA RESET dabane se is phone/browser ka sab data clear ho jayega. Pehle backup download kar lo.</p><button class="r" onclick="if(confirm('Sab data clear ho jayega?')){localStorage.clear();location.reload();}">DATA RESET</button></div></div>
+<div id="p-setting" class="hidden"><div class="card"><h3 style="margin:0">Setting</h3><p class="small">Backup aur Reset yaha rakha hai, taaki Home page se galti se dab na jaye.</p></div><div class="card"><h3 style="margin:0">Login PIN</h3><p class="small" id="pinStatus"></p>
+<input id="pinCur" type="password" inputmode="numeric" maxlength="4" placeholder="Purana PIN" style="display:none"><br>
+<input id="pinSet1" type="password" inputmode="numeric" maxlength="4" placeholder="Naya PIN (4 number)"><br><br>
+<input id="pinSet2" type="password" inputmode="numeric" maxlength="4" placeholder="Naya PIN phir dalo"><br><br>
+<button class="g" onclick="setPinFromSetting()">PIN SAVE KARO</button><br><br>
+<button class="r" onclick="removePin()">PIN HATAO</button></div>
+<div class="card"><h3 style="margin:0">Backup</h3><br><button class="y" onclick="exportData()">BACKUP DOWNLOAD</button><br><br><label><b>BACKUP RESTORE</b></label><input type="file" accept=".json" onchange="importData(event)"><br></div><div class="card"><h3 style="margin:0;color:red">Danger</h3><p class="small">DATA RESET dabane se is phone/browser ka sab data clear ho jayega. Pehle backup download kar lo.</p><button class="r" onclick="if(confirm('Sab data clear ho jayega?')){localStorage.clear();location.reload();}">DATA RESET</button></div></div>
 <div id="p-biz" class="hidden"><div class="card"><h3>Business Create / Edit + Logo + UPI QR</h3>
 <label>Business Logo (Photo)</label><input type="file" id="bzLogoFile" accept="image/*" onchange="previewLogo(event)">
 <img id="bzLogoPrev" style="width:90px;height:90px;object-fit:cover;border-radius:10px" class="hidden"><br>
@@ -356,7 +362,7 @@ if($('m-'+p))$('m-'+p).classList.add('ac');
 if(p==='sale'){if(editBillIdx<0&&!$('sTerms').value)$('sTerms').value=curB().terms||defaultTerms;if(editBillIdx<0){$('sDate').value=todayStr();$('sNo').value=nextSaleNo($('sDate').value)}genSerial('SALE')}
 if(p==='pur'){if(editBillIdx<0&&!$('pTerms').value)$('pTerms').value=curB().terms||defaultTerms;if(editBillIdx<0){$('pNo').value='PUR-'+String(DB.cntP).padStart(3,'0');$('pDate').value=todayStr()} genSerial('PURCHASE')}
 if(p==='hisab'){if(!$('hisabDate').value)$('hisabDate').value=todayStr();renderHisab();setFY()}
-if(p==='serial')renderSerialHistory();window.scrollTo(0,0)}
+if(p==='serial')renderSerialHistory();if(p==='setting'&&typeof renderPinStatus==='function')renderPinStatus();window.scrollTo(0,0)}
 function saveApiKey(){var k=$('apiKeyInput').value.trim();if(!k)return alert('Key paste karo');GEMINI_KEY=k;localStorage.setItem('GEMINI_KEY',k);$('keyStatus').innerText='Key Save Ho Gayi';alert('Key Save Ho Gayi')}
 function switchBiz(){DB.curBiz=+$('bizSel').value;save()}
 var defaultTerms='E. and O.E.\n1. Goods once sold will not be taken back.\n2. Interest @ 18% p.a. will be charged if the payment is not made within the stipulated time.\n3. Any dispute shall be decided by MSME Council Nagpur';
@@ -705,6 +711,18 @@ function appRefresh(){
 }
 </script>
 
+<div id="pinPage" style="position:fixed;inset:0;background:#1e3a8a;z-index:10000;display:none;align-items:center;justify-content:center;padding:20px">
+<div style="background:#fff;border-radius:14px;padding:26px;max-width:360px;width:100%;text-align:center">
+<h2 style="color:#1e3a8a;margin:0">KASHVI CCTV SERVICES</h2>
+<p class="small" id="pinTitle">Apna 4 number ka PIN dalo</p>
+<div id="pinUnlockBox"><input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;font-size:28px;letter-spacing:12px">
+<br><br><button class="g" onclick="pinUnlock()">KHOLO</button><br><br>
+<button class="y" onclick="pinForgot()">PIN Bhool Gaye?</button></div>
+<div id="pinResetBox" style="display:none"><input id="pinNew1" type="password" inputmode="numeric" maxlength="4" placeholder="Naya PIN (4 number)" style="text-align:center;font-size:20px">
+<br><br><input id="pinNew2" type="password" inputmode="numeric" maxlength="4" placeholder="Naya PIN phir dalo" style="text-align:center;font-size:20px">
+<br><br><button class="g" onclick="pinSaveReset()">NAYA PIN SAVE KARO</button></div>
+<p class="small" id="pinMsg"></p>
+</div></div>
 <div id="loginPage" style="position:fixed;inset:0;background:#1e3a8a;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px">
 <div style="background:#fff;border-radius:14px;padding:26px;max-width:360px;width:100%;text-align:center">
 <h2 style="color:#1e3a8a;margin:0">KASHVI CCTV SERVICES</h2>
@@ -721,7 +739,7 @@ var firebaseConfig={apiKey:"AIzaSyDdVOtvGbZNRJXKyWL0qoCCFcA9d-zJzpU",authDomain:
 var cloudUser=null,cloudReady=false,applyingRemote=false,cloudTimer=null,lastCloudTs=+localStorage.getItem('KASHVI_CLOUD_TS')||0,unsubCloud=null;
 function setCloudStatus(t){var e=document.getElementById('cloudStatus');if(e)e.innerText=t;
  var b=document.getElementById('cloudBtn');if(b)b.innerText=cloudUser?'Logout':'Login'}
-function hideLogin(){document.getElementById('loginPage').style.display='none'}
+function hideLogin(){document.getElementById('loginPage').style.display='none';if(typeof pinResetWaiting!=='undefined'&&pinResetWaiting){if(cloudUser){pinForgot()}else{pinCheckLock()}}}
 function showLogin(){document.getElementById('loginPage').style.display='flex'}
 function cloudBtnClick(){if(cloudUser){if(confirm('Logout karein? Data internet par safe rahega.'))firebase.auth().signOut()}else showLogin()}
 function cloudLogin(){var m=document.getElementById('loginMsg');m.innerText='Login khul raha hai...';
@@ -742,9 +760,53 @@ function applyRemote(d,ts){try{var nd=JSON.parse(d);if(!nd||!nd.biz||!nd.bills)r
  applyingRemote=true;DB=nd;if(!Array.isArray(DB.biz))DB.biz=[DB.biz];if(!DB.serialHistory)DB.serialHistory=[];
  localStorage.setItem('KASHVI_V4',JSON.stringify(DB));
  lastCloudTs=ts;localStorage.setItem('KASHVI_CLOUD_TS',ts);
- render();applyingRemote=false;
+ render();applyingRemote=false;if(typeof pinCheckLock==='function')pinCheckLock();
  setCloudStatus('Data internet se aa gaya ✓ '+cloudUser.email);
 }catch(e){applyingRemote=false}}
+
+var pinResetWaiting=false;
+function pinHashFn(p){var s='KASHVI_PIN_'+p,h=5381;for(var r=0;r<500;r++){for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0}}return 'p'+h.toString(36)}
+function pinIsSet(){return !!(DB&&DB.pinHash)}
+function pinUnlocked(){try{return sessionStorage.getItem('KASHVI_UNLOCKED')==='1'}catch(e){return false}}
+function pinMarkUnlocked(){try{sessionStorage.setItem('KASHVI_UNLOCKED','1')}catch(e){}}
+function pinShow(){var e=document.getElementById('pinPage');if(e)e.style.display='flex';var i=document.getElementById('pinInput');if(i){i.value='';setTimeout(function(){i.focus()},100)}}
+function pinHide(){var e=document.getElementById('pinPage');if(e)e.style.display='none'}
+function pinCheckLock(){if(pinIsSet()&&!pinUnlocked())pinShow()}
+function pinMsg(t){var e=document.getElementById('pinMsg');if(e)e.innerText=t}
+function pinUnlock(){var v=document.getElementById('pinInput').value.trim();
+ if(!/^\d{4}$/.test(v)){pinMsg('4 number ka PIN dalo');return}
+ if(pinHashFn(v)===DB.pinHash){pinMarkUnlocked();pinHide();pinMsg('')}else{pinMsg('Galat PIN hai, phir try karo');document.getElementById('pinInput').value=''}}
+function pinForgot(){if(cloudUser){pinResetWaiting=false;
+  document.getElementById('pinUnlockBox').style.display='none';
+  document.getElementById('pinResetBox').style.display='block';
+  document.getElementById('pinTitle').innerText='Gmail login ho gaya. Ab naya PIN banao';
+  pinMsg('');pinShow();
+ }else{pinResetWaiting=true;pinHide();showLogin();
+  var m=document.getElementById('loginMsg');if(m)m.innerText='PIN reset ke liye pehle apne Gmail se login karo'}}
+function pinSaveReset(){var a=document.getElementById('pinNew1').value.trim(),b=document.getElementById('pinNew2').value.trim();
+ if(!/^\d{4}$/.test(a)){pinMsg('Naya PIN 4 number ka hona chahiye');return}
+ if(a!==b){pinMsg('Dono PIN ek jaise nahi hai');return}
+ DB.pinHash=pinHashFn(a);save();pinMarkUnlocked();pinHide();
+ document.getElementById('pinResetBox').style.display='none';
+ document.getElementById('pinUnlockBox').style.display='block';
+ alert('Naya PIN save ho gaya. App aur website dono par yehi PIN chalega.')}
+function renderPinStatus(){var e=document.getElementById('pinStatus');if(!e)return;
+ e.innerText=pinIsSet()?'PIN laga hua hai. Badalna hai to purana PIN dalo, phir naya PIN dalo.':'Abhi PIN nahi laga hai. 4 number ka PIN banao.';
+ var c=document.getElementById('pinCur');if(c)c.style.display=pinIsSet()?'block':'none'}
+function setPinFromSetting(){var cur=document.getElementById('pinCur').value.trim();
+ var a=document.getElementById('pinSet1').value.trim(),b=document.getElementById('pinSet2').value.trim();
+ if(pinIsSet()&&pinHashFn(cur)!==DB.pinHash){alert('Purana PIN galat hai');return}
+ if(!/^\d{4}$/.test(a)){alert('PIN 4 number ka hona chahiye');return}
+ if(a!==b){alert('Dono naya PIN ek jaise nahi hai');return}
+ DB.pinHash=pinHashFn(a);save();pinMarkUnlocked();renderPinStatus();
+ document.getElementById('pinCur').value='';document.getElementById('pinSet1').value='';document.getElementById('pinSet2').value='';
+ alert('PIN save ho gaya. App aur website dono par yehi PIN chalega.')}
+function removePin(){if(!pinIsSet()){alert('PIN laga hi nahi hai');return}
+ var cur=document.getElementById('pinCur').value.trim();
+ if(pinHashFn(cur)!==DB.pinHash){alert('Purana PIN galat hai, PIN nahi hata');return}
+ if(!confirm('PIN hata dein? Phir app bina PIN khulega.'))return;
+ delete DB.pinHash;save();renderPinStatus();alert('PIN hat gaya')}
+pinCheckLock();
 try{
  firebase.initializeApp(firebaseConfig);
  firebase.auth().getRedirectResult().catch(function(){});
