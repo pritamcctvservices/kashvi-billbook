@@ -43,8 +43,6 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <div class="card"><h3 style="margin:0">Save Folder Setting</h3><p class="small" id="folderInfo"></p><div class="row"><button class="b sm" onclick="chooseFolder()">FOLDER CHUNNO</button><button class="r sm" onclick="clearFolder()">DOWNLOAD FOLDER</button></div></div><div class="card"><button class="b" onclick="show('sale')">+ NEW SALE INVOICE</button><br><br>
 <button class="o" onclick="show('pur')">+ NEW PURCHASE INVOICE</button><br><br>
 <button class="g" onclick="show('list')">SEARCH INVOICE</button><br><br>
-<button class="b" onclick="driveBackup()">GOOGLE DRIVE BACKUP</button><br><br>
-<button class="b" onclick="driveRestore()">DRIVE SE RESTORE</button><p class="small" id="driveStatus"></p><br>
 </div>
 
 <div class="card"><h3 style="margin:0">Recent</h3><div id="recent"></div></div></div>
@@ -54,7 +52,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <input id="pinSet2" type="password" inputmode="numeric" maxlength="4" placeholder="Naya PIN phir dalo"><br><br>
 <button class="g" onclick="setPinFromSetting()">PIN SAVE KARO</button><br><br>
 <button class="r" onclick="removePin()">PIN HATAO</button></div>
-<div class="card"><h3 style="margin:0">Backup</h3><br><button class="y" onclick="exportData()">BACKUP DOWNLOAD</button><br><br><label><b>BACKUP RESTORE</b></label><input type="file" accept=".json" onchange="importData(event)"><br></div><div class="card"><h3>AI Key Setup</h3><input id="apiKeyInput" placeholder="Gemini API Key yaha paste karo">
+<div class="card"><h3 style="margin:0">Backup</h3><br><button class="y" onclick="exportData()">BACKUP DOWNLOAD</button><br><br><label><b>BACKUP RESTORE</b></label><input type="file" accept=".json" onchange="importData(event)"><br><br><br><button class="b" onclick="driveBackup()">GOOGLE DRIVE BACKUP</button><br><br>
+<button class="b" onclick="driveRestore()">DRIVE SE RESTORE</button><p class="small" id="driveStatus"></p><br>
+</div><div class="card"><h3>AI Key Setup</h3><input id="apiKeyInput" placeholder="Gemini API Key yaha paste karo">
 <button class="y" onclick="saveApiKey()">KEY SAVE KARO</button><p class="small" id="keyStatus"></p></div><div class="card"><h3 style="margin:0;color:red">Danger</h3><p class="small">DATA RESET dabane se is phone/browser ka sab data clear ho jayega. Pehle backup download kar lo.</p><button class="r" onclick="if(confirm('Sab data clear ho jayega?')){localStorage.clear();location.reload();}">DATA RESET</button></div></div>
 <div id="p-biz" class="hidden"><div class="card"><h3>Business Create / Edit + Logo + UPI QR</h3>
 <label>Business Logo (Photo)</label><input type="file" id="bzLogoFile" accept="image/*" onchange="previewLogo(event)">
@@ -144,7 +144,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <div class="row"><input id="mHsn" placeholder="HSN"><input id="mStock" type="number" placeholder="Stock Qty"></div>
 <button class="g" onclick="saveItem()">SAVE ITEM</button><div id="masterList"></div></div></div>
 <div id="p-list" class="hidden"><div class="card"><h3>Search Invoice</h3>
-<input id="search" onkeyup="renderList()" placeholder="Search - Invoice No / Party Name">
+<input id="search" onkeyup="renderList()" placeholder="Invoice No / Party / Mobile / GST se search karo">
 <div class="row"><input id="searchDate" type="date" onchange="renderList()">
 <select id="searchType" onchange="renderList()"><option value="">All Type</option><option value="SALE">SALE Only</option><option value="PURCHASE">PURCHASE Only</option></select></div>
 <div class="row"><button class="y" onclick="clearSearch()">CLEAR FILTER</button><button class="b" onclick="show('hisab')">STATEMENT</button></div>
@@ -644,22 +644,54 @@ var data=await resp.json();if(data.error)throw new Error(data.error.message);
 return data.candidates[0].content.parts[0].text||''}
 catch(e){last=(e.name==='AbortError')?'Time zyada lag gaya, phir try karo':e.message}}
 throw new Error(last)}
+
+function aiPartyFill(type,det){
+ if(!det||!det.name)return;
+ var norm=function(s){return String(s||'').toLowerCase().replace(/\s+/g,' ').trim()};
+ var digits=function(s){return String(s||'').replace(/\D/g,'').slice(-10)};
+ var gstN=function(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'')};
+ var idx=DB.party.findIndex(function(p){
+  if(p.biz!=DB.curBiz||p.type!==type)return false;
+  if(det.gst&&p.gst&&gstN(det.gst)===gstN(p.gst))return true;
+  if(det.phone&&p.phone&&digits(det.phone).length===10&&digits(det.phone)===digits(p.phone))return true;
+  return norm(p.name)===norm(det.name)});
+ var isNew=false;
+ if(idx<0){
+  DB.party.push({biz:DB.curBiz,type:type,name:det.name,phone:det.phone||'',gst:det.gst||'',email:det.email||'',addr:det.addr||''});
+  idx=DB.party.length-1;isNew=true;
+ }else{
+  var p0=DB.party[idx];
+  if(!p0.phone&&det.phone)p0.phone=det.phone;
+  if(!p0.gst&&det.gst)p0.gst=det.gst;
+  if(!p0.email&&det.email)p0.email=det.email;
+  if(!p0.addr&&det.addr)p0.addr=det.addr;
+ }
+ save();
+ var p=DB.party[idx],isC=type==='Customer';
+ $(isC?'sCustName':'pVendorName').value=p.name||det.name||'';
+ $(isC?'sCustPhone':'pVendorPhone').value=p.phone||det.phone||'';
+ $(isC?'sCustGst':'pVendorGst').value=p.gst||det.gst||'';
+ $(isC?'sCustEmail':'pVendorEmail').value=p.email||det.email||'';
+ $(isC?'sCustAddr':'pVendorAddr').value=p.addr||det.addr||'';
+ $(isC?'sParty':'pParty').value=String(idx);
+ $(isC?'sPartyMsg':'pPartyMsg').innerText=(isNew?'Naya '+type+' ban gaya aur auto-fill ho gaya: ':'Pehle se save '+type+' mila, details auto-fill ho gayi: ')+p.name;
+}
 function parseAi(txt){var clean=txt.replace(/```json|```/g,'').trim();return JSON.parse(clean.slice(clean.indexOf('{'),clean.lastIndexOf('}')+1))}
 function aiItems(items){return(items||[]).map(function(it){var q=+it.qty||1,pr=+it.price||0;
 return{name:it.name||'',serial:it.serial||'',hsn:it.hsn||'',qty:q,price:pr,disc:0,discAmt:0,unit:it.unit||'Pcs',gst:(it.gst!==undefined?+it.gst:18),total:q*pr}})}
-async function aiScanBill(e){var f=e.target.files[0];if(!f)return;if(!GEMINI_KEY){alert('Pehle Home page pe Gemini API Key daalo');return show('home')}
+async function aiScanBill(e){var f=e.target.files[0];if(!f)return;if(!GEMINI_KEY){alert('Pehle Setting tab me Gemini API Key daalo');return show('setting')}
 $('scanPrev').src=URL.createObjectURL(f);$('scanPrev').classList.remove('hidden');$('scanStatus').style.display='block';$('scanStatus').innerText='AI padh raha hai...';
-try{var txt=await callGemini(f,'You are a bill parser. Return ONLY valid JSON. Format: {"vendorName":"","vendorBillNo":"","date":"YYYY-MM-DD","gstPercent":18,"items":[{"name":"","hsn":"","qty":1,"unit":"Pcs","price":0,"gst":18,"serial":""}]}');
+try{var txt=await callGemini(f,'You are a bill parser. Return ONLY valid JSON. Format: {"vendorName":"","vendorPhone":"","vendorGst":"","vendorEmail":"","vendorAddr":"","vendorBillNo":"","date":"YYYY-MM-DD","gstPercent":18,"items":[{"name":"","hsn":"","qty":1,"unit":"Pcs","price":0,"gst":18,"serial":""}]}');
 $('scanText').value=txt;var j=parseAi(txt);
-if(j.vendorBillNo)$('pVendorBill').value=j.vendorBillNo;if(j.vendorName)$('pVendorName').value=j.vendorName;
+if(j.vendorBillNo)$('pVendorBill').value=j.vendorBillNo;aiPartyFill('Vendor',{name:j.vendorName,phone:j.vendorPhone,gst:j.vendorGst,email:j.vendorEmail,addr:j.vendorAddr});
 if(j.date)$('pDate').value=j.date;if(j.gstPercent!==undefined)$('pType').value=String(j.gstPercent);
 curP=aiItems(j.items);renderCur('PURCHASE');$('scanStatus').innerText='AI Scan Ho Gaya!'}
 catch(err){$('scanStatus').innerText='AI Scan Fail: '+err.message}}
-async function aiScanSaleBill(e){var f=e.target.files[0];if(!f)return;if(!GEMINI_KEY){alert('Pehle Home page pe Gemini API Key daalo');return show('home')}
+async function aiScanSaleBill(e){var f=e.target.files[0];if(!f)return;if(!GEMINI_KEY){alert('Pehle Setting tab me Gemini API Key daalo');return show('setting')}
 $('scanPrevS').src=URL.createObjectURL(f);$('scanPrevS').classList.remove('hidden');$('scanStatusS').style.display='block';$('scanStatusS').innerText='AI padh raha hai...';
-try{var txt=await callGemini(f,'You are a bill parser. Return ONLY valid JSON. Format: {"customerName":"","customerPhone":"","date":"YYYY-MM-DD","gstPercent":18,"items":[{"name":"","hsn":"","qty":1,"unit":"Pcs","price":0,"gst":18,"serial":""}]}');
+try{var txt=await callGemini(f,'You are a bill parser. Return ONLY valid JSON. Format: {"customerName":"","customerPhone":"","customerGst":"","customerEmail":"","customerAddr":"","date":"YYYY-MM-DD","gstPercent":18,"items":[{"name":"","hsn":"","qty":1,"unit":"Pcs","price":0,"gst":18,"serial":""}]}');
 $('scanTextS').value=txt;var j=parseAi(txt);
-if(j.customerName)$('sCustName').value=j.customerName;if(j.customerPhone)$('sCustPhone').value=j.customerPhone;
+aiPartyFill('Customer',{name:j.customerName,phone:j.customerPhone,gst:j.customerGst,email:j.customerEmail,addr:j.customerAddr});
 if(j.date)$('sDate').value=j.date;if(j.gstPercent!==undefined)$('sType').value=String(j.gstPercent);
 curS=aiItems(j.items);renderCur('SALE');$('scanStatusS').innerText='AI Scan Ho Gaya!'}
 catch(err){$('scanStatusS').innerText='AI Scan Fail: '+err.message}}
@@ -681,7 +713,7 @@ function importData(e){var f=e.target.files[0];if(!f)return;var r=new FileReader
 r.onload=function(){try{DB=JSON.parse(r.result);if(!Array.isArray(DB.biz))DB.biz=[DB.biz];save();alert('Backup Restore Ho Gaya')}catch(x){alert('Galat backup file')}};r.readAsText(f)}
 function clearSearch(){$('search').value='';$('searchDate').value='';$('searchType').value='';renderList()}
 function renderList(){var q=($('search').value||'').toLowerCase(),dt=$('searchDate').value,ty=$('searchType').value;
-var f=DB.bills.filter(function(b){return b.biz==DB.curBiz&&(!q||(b.no+' '+b.party+' '+b.date+' '+b.type).toLowerCase().includes(q))&&(!dt||b.date===dt)&&(!ty||b.type===ty)});
+var f=DB.bills.filter(function(b){return b.biz==DB.curBiz&&(!q||(b.no+' '+b.party+' '+b.date+' '+b.type+' '+(b.phone||'')+' '+(b.pgst||'')+' '+(b.pemail||'')+' '+(b.vBill||'')).toLowerCase().includes(q))&&(!dt||b.date===dt)&&(!ty||b.type===ty)});
 $('invList').innerHTML=f.map(function(b){return'<div class="it" onclick="openBill(DB.bills['+DB.bills.indexOf(b)+'])"><b>'+esc(b.no)+'</b> ['+b.type+'] - '+esc(b.party)+'<br><span class="small">'+b.date+' | '+b.pay+' | Rs '+b.grand+'</span></div>'}).join('')||'Koi Invoice Nahi'}
 function calcDay(d){var arr=DB.bills.filter(function(b){return b.biz==DB.curBiz&&b.date===d});
 var s=arr.filter(function(b){return b.type==='SALE'}),p=arr.filter(function(b){return b.type==='PURCHASE'});
@@ -795,7 +827,7 @@ $('sParty').innerHTML='<option value="-1">-- Walk-in / Naya Customer --</option>
 $('pParty').innerHTML='<option value="-1">-- Walk-in / Naya Vendor --</option>'+myParty.filter(function(p){return p.type==='Vendor'}).map(function(p){return'<option value="'+DB.party.indexOf(p)+'">'+esc(p.name)+' - '+esc(p.phone||'')+'</option>'}).join('');
 if(curS)$('sParty').value=curS;if(curP)$('pParty').value=curP;
 var pq=($('partySearch').value||'').toLowerCase();
-$('partyList').innerHTML=myParty.filter(function(p){return(p.name+' '+p.phone).toLowerCase().includes(pq)}).map(function(p){
+$('partyList').innerHTML=myParty.filter(function(p){return(p.name+' '+p.phone+' '+(p.gst||'')+' '+(p.email||'')).toLowerCase().includes(pq)}).map(function(p){
 var i=DB.party.indexOf(p);return'<div class="it"><b>'+esc(p.name)+'</b> ('+p.type+')<br><span class="small">'+esc(p.phone||'')+' | GST: '+esc(p.gst||'-')+' | '+esc(p.email||'')+'<br>'+esc(p.addr||'')+'</span><br><div class="row" style="margin-top:6px"><button class="y sm" onclick="editParty('+i+')">EDIT</button><button class="r sm" onclick="deleteParty('+i+')">DELETE</button></div></div>'}).join('')||'Koi Party Nahi';
 var myItems=DB.item.filter(function(x){return x.biz==DB.curBiz});
 $('itemList').innerHTML=myItems.map(function(x){return'<option value="'+esc(x.name)+'">'}).join('');
