@@ -31,7 +31,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <button onclick="show('home')" id="m-home" class="ac">Home</button><button onclick="show('biz')" id="m-biz">Business</button>
 <button onclick="show('sale')" id="m-sale">SALE</button><button onclick="show('pur')" id="m-pur">PURCHASE</button>
 <button onclick="show('party')" id="m-party">Party</button><button onclick="show('item')" id="m-item">Item</button>
-<button onclick="show('list')" id="m-list">Invoices</button><button onclick="show('khata')" id="m-khata">Khata</button>
+<button onclick="show('list')" id="m-list">Invoices</button><button onclick="show('khata')" id="m-khata">Khata</button><button onclick="show('receipt')" id="m-receipt">Receipt</button>
 <button onclick="show('hisab')" id="m-hisab">Hisab</button><button onclick="show('serial')" id="m-serial">Serial</button><button onclick="show('setting')" id="m-setting">Setting</button></div>
 <div id="p-home"><div class="card"><h3 style="margin:0">Aaj Ka Hisab - <span id="todayDate"></span></h3><br>
 <div class="row"><div class="hisabBox">Aaj Sale<br><b id="dSale">Rs 0</b><br><span class="small" id="dSaleCnt">0 bills</span></div>
@@ -46,8 +46,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <button class="b" onclick="driveBackup()">GOOGLE DRIVE BACKUP</button><br><br>
 <button class="b" onclick="driveRestore()">DRIVE SE RESTORE</button><p class="small" id="driveStatus"></p><br>
 </div>
-<div class="card"><h3>AI Key Setup</h3><input id="apiKeyInput" placeholder="Gemini API Key yaha paste karo">
-<button class="y" onclick="saveApiKey()">KEY SAVE KARO</button><p class="small" id="keyStatus"></p></div>
+
 <div class="card"><h3 style="margin:0">Recent</h3><div id="recent"></div></div></div>
 <div id="p-setting" class="hidden"><div class="card"><h3 style="margin:0">Setting</h3><p class="small">Backup aur Reset yaha rakha hai, taaki Home page se galti se dab na jaye.</p></div><div class="card"><h3 style="margin:0">Login PIN</h3><p class="small" id="pinStatus"></p>
 <input id="pinCur" type="password" inputmode="numeric" maxlength="4" placeholder="Purana PIN" style="display:none"><br>
@@ -55,14 +54,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <input id="pinSet2" type="password" inputmode="numeric" maxlength="4" placeholder="Naya PIN phir dalo"><br><br>
 <button class="g" onclick="setPinFromSetting()">PIN SAVE KARO</button><br><br>
 <button class="r" onclick="removePin()">PIN HATAO</button></div>
-<div class="card"><h3 style="margin:0">Backup</h3><br><button class="y" onclick="exportData()">BACKUP DOWNLOAD</button><br><br><label><b>BACKUP RESTORE</b></label><input type="file" accept=".json" onchange="importData(event)"><br></div><div class="card"><h3 style="margin:0;color:red">Danger</h3><p class="small">DATA RESET dabane se is phone/browser ka sab data clear ho jayega. Pehle backup download kar lo.</p><button class="r" onclick="if(confirm('Sab data clear ho jayega?')){localStorage.clear();location.reload();}">DATA RESET</button></div></div>
+<div class="card"><h3 style="margin:0">Backup</h3><br><button class="y" onclick="exportData()">BACKUP DOWNLOAD</button><br><br><label><b>BACKUP RESTORE</b></label><input type="file" accept=".json" onchange="importData(event)"><br></div><div class="card"><h3>AI Key Setup</h3><input id="apiKeyInput" placeholder="Gemini API Key yaha paste karo">
+<button class="y" onclick="saveApiKey()">KEY SAVE KARO</button><p class="small" id="keyStatus"></p></div><div class="card"><h3 style="margin:0;color:red">Danger</h3><p class="small">DATA RESET dabane se is phone/browser ka sab data clear ho jayega. Pehle backup download kar lo.</p><button class="r" onclick="if(confirm('Sab data clear ho jayega?')){localStorage.clear();location.reload();}">DATA RESET</button></div></div>
 <div id="p-biz" class="hidden"><div class="card"><h3>Business Create / Edit + Logo + UPI QR</h3>
 <label>Business Logo (Photo)</label><input type="file" id="bzLogoFile" accept="image/*" onchange="previewLogo(event)">
 <img id="bzLogoPrev" style="width:90px;height:90px;object-fit:cover;border-radius:10px" class="hidden"><br>
 <input id="bzName" placeholder="Business Name"><input id="bzOwner" placeholder="Owner Name"><input id="bzPhone" placeholder="Mobile">
 <input id="bzEmail" placeholder="Email"><input id="bzGst" placeholder="GST No.">
-<input id="bzUpi" placeholder="Bank Details - ICICI BANK A/C NO: ... IFSC: ...">
-<input id="bzBank" placeholder="UPI ID - jaise 9763662707@okhdfc"><hr>
+<input id="bzUpi" placeholder="UPI ID - jaise pritamhirekhan300997@ybl">
+<input id="bzBank" placeholder="Bank Details - Bank of Maharashtra A/C NO: ... IFSC: ..."><hr>
 <b>UPI QR - Payment ke liye Invoice me aayega</b>
 <p class="small">Option 1: UPI ID upar bharo - QR auto ban jayega<br>Option 2: Apne GPay / PhonePe ka QR photo upload karo</p>
 <input type="file" id="bzQrFile" accept="image/*" onchange="previewQr(event)">
@@ -102,7 +102,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <label>Note</label><textarea id="sNote" placeholder="Invoice me Note" rows="2"></textarea>
 <label>Terms and Conditions (is invoice ke liye)</label><textarea id="sTerms" rows="4" placeholder="Har line alag likho"></textarea>
 <p style="text-align:right"><b>Total: <span id="sTotal">Rs 0</span></b></p>
-<label>Payment</label><select id="sPay"><option>Cash</option><option>UPI</option><option>Udhari</option><option>Bank Transfer</option></select>
+<label>Payment</label><select id="sPay" onchange="payModeChange('SALE')"><option>Cash</option><option>UPI</option><option>Udhari</option><option>Bank Transfer</option><option>Cheque</option></select><div id="sChequeBox" class="hidden"><label>Cheque Number</label><input id="sChequeNo" placeholder="Cheque number"><label>Cheque Date</label><input id="sChequeDate" type="date"></div>
 <button class="g" onclick="saveBill('SALE')">SAVE SALE INVOICE</button></div></div>
 <div id="p-pur" class="hidden"><div class="card"><h3>PURCHASE</h3>
 <div id="scanStatus">AI padh raha hai...</div><b>1. Bill ki Photo Lo</b>
@@ -129,7 +129,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <label>Note</label><textarea id="pNote" placeholder="Invoice me Note" rows="2"></textarea>
 <label>Terms and Conditions (is invoice ke liye)</label><textarea id="pTerms" rows="4" placeholder="Har line alag likho"></textarea>
 <p style="text-align:right"><b>Total: <span id="pTotal">Rs 0</span></b></p>
-<label>Payment</label><select id="pPay"><option>Cash</option><option>UPI</option><option>Udhari</option><option>Bank Transfer</option></select>
+<label>Payment</label><select id="pPay" onchange="payModeChange('PURCHASE')"><option>Cash</option><option>UPI</option><option>Udhari</option><option>Bank Transfer</option><option>Cheque</option></select><div id="pChequeBox" class="hidden"><label>Cheque Number</label><input id="pChequeNo" placeholder="Cheque number"><label>Cheque Date</label><input id="pChequeDate" type="date"></div>
 <button class="o" onclick="saveBill('PURCHASE')">SAVE PURCHASE</button></div></div>
 <div id="p-party" class="hidden"><div class="card"><h3>Customer / Vendor</h3>
 <p class="small" id="partyEditMsg" style="color:#ea580c;font-weight:bold"></p>
@@ -150,6 +150,20 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <div class="row"><button class="y" onclick="clearSearch()">CLEAR FILTER</button><button class="b" onclick="show('hisab')">STATEMENT</button></div>
 <div id="invList"></div></div></div>
 <div id="p-khata" class="hidden"><div class="card"><h3>Khata / Udhari</h3><div id="khataList"></div></div></div>
+<div id="p-receipt" class="hidden">
+<div class="card"><h3 style="margin:0">Payment Receipt</h3>
+<label>Receipt Type</label><select id="rType" onchange="rTypeChange()"><option value="CUSTOMER">Customer se Paisa Mila (CREC)</option><option value="SUPPLIER">Supplier ko Paisa Diya (SREC)</option></select>
+<label>Party ka Naam</label><input id="rParty" list="rPartyList" placeholder="Party ka naam likho / chuno"><datalist id="rPartyList"></datalist>
+<label>Mobile (WhatsApp ke liye)</label><input id="rPhone" placeholder="Mobile number">
+<label>Amount (Rs)</label><input id="rAmt" type="number" placeholder="Amount">
+<label>Date</label><input id="rDate" type="date">
+<label>Payment Mode</label><select id="rMode" onchange="rModeChange()"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select>
+<div id="rChequeBox" class="hidden"><label>Cheque Number</label><input id="rChequeNo" placeholder="Cheque number">
+<label>Cheque Date</label><input id="rChequeDate" type="date"></div>
+<label>Invoice No. (chaaho to)</label><input id="rInv" placeholder="Jaise KCS/26-27/001">
+<label>Note</label><textarea id="rNote" rows="2" placeholder="Note (chaaho to)"></textarea>
+<button class="g" onclick="saveReceipt()">RECEIPT SAVE KARO</button></div>
+<div class="card"><h3 style="margin:0">Saved Receipts</h3><div id="receiptList"></div></div></div>
 <div id="p-serial" class="hidden"><div class="card"><h3>Barcode / Serial Search</h3>
 <div class="scanbox hidden" id="scanBox"><video id="barcodeVideo" style="width:100%;display:block" playsinline muted></video><div class="scanline"></div></div>
 <div id="reader" class="hidden"></div><br><p class="small" id="barcodeMsg" style="text-align:center;font-weight:bold;color:#16a34a"></p>
@@ -286,23 +300,13 @@ T('CURR.BALA. '+b.grand.toFixed(2)+' Dr',L+W-2,y+5,9,1,'right');y+=rh2;
 /* Note */
 if(b.note){var nl=wrap('Note: '+b.note,186,9),nh=nl.length*4+3;need(nh);cell(L,y,W,nh);
 nl.forEach(function(t,i){T(t,L+2,y+5+i*4,9)});y+=nh}
+if(b.pay){need(7);cell(L,y,W,7);T('Payment Mode: '+b.pay+(b.pay==='Cheque'?'   Cheque No.: '+(b.chequeNo||'-')+'   Cheque Date: '+(b.chequeDate||'-'):''),L+2,y+5,9,1);y+=7}
 /* Bank + QR - QR cell QR ke size ka */
 var qr=await qrDataUrl(b,cb);
 if(cb.upi||cb.bank||qr){var qw=qr?34:0,bw=W-qw,bkh=qr?38:26;need(bkh);
 cell(L,y,bw,bkh);if(qr)cell(L+bw,y,qw,bkh);
-var bk=String(cb.bank||b.bizBank||'')+' '+String(cb.upi||b.bizUpi||'');
-var ifsc=(bk.match(/[A-Z]{4}0[A-Z0-9]{6}/i)||[''])[0].toUpperCase();
-var acc=(bk.match(/\d{9,18}/)||[''])[0];
-var bname=bk.replace(/bank details:?[-:]?/ig,'').replace(/upi:?[-:]?/ig,'').replace(/a\/?c\s*(no\.?|number)?\s*:?[-:]?\s*\d+/ig,'')
-.replace(/account\s*(no\.?|number)?\s*:?[-:]?\s*\d+/ig,'').replace(/ifsc\s*(code)?\s*:?[-:]?\s*[A-Z]{4}0[A-Z0-9]{6}/ig,'')
-.replace(/\s{2,}/g,' ').replace(/^[-:\s]+|[-:\s]+$/g,'');
-T('BANK DETAILS:',L+2,y+5,9,1);
-var blines=[];
-if(bname)blines.push('Bank Name:- '+bname);
-if(acc)blines.push('Account Number:- '+acc);
-if(ifsc)blines.push('IFSC code:- '+ifsc);
-if(!blines.length&&bk)blines=wrap(bk,bw-4,8.5);
-var upiId=String(cb.upi||b.bizUpi||'');if(upiId.indexOf('@')>0&&upiId.length<60)blines.push('UPI:- '+upiId);
+T('BANK DETAILS-',L+2,y+5,9,1);
+var blines=parseBankLines(cb,b);
 blines.forEach(function(t,i){T(t,L+2,y+10+i*4.5,8.5)});
 if(qr){try{doc.addImage(qr,qr.indexOf('image/png')>=0?'PNG':'JPEG',L+bw+2,y+2,30,30)}catch(e){}
 T('Scan to Pay - UPI',L+bw+17,y+35.5,7,1,'center')}y+=bkh}
@@ -356,13 +360,13 @@ $('pVendorName').value=p.name||'';$('pVendorPhone').value=p.phone||'';$('pVendor
 function fillItemMaster(mode){var isS=mode==='SALE',name=$(isS?'sItem':'pItem').value;
 var it=DB.item.find(function(x){return x.biz==DB.curBiz&&x.name===name});if(!it)return;
 $(isS?'sPrice':'pPrice').value=it.rate||'';$(isS?'sHsn':'pHsn').value=it.hsn||''}
-function show(p){['home','biz','sale','pur','party','item','list','khata','view','hisab','serial','setting'].forEach(function(x){$('p-'+x).classList.add('hidden')});
+function show(p){['home','biz','sale','pur','party','item','list','khata','view','hisab','serial','setting','receipt'].forEach(function(x){$('p-'+x).classList.add('hidden')});
 $('p-'+p).classList.remove('hidden');document.querySelectorAll('.menu button').forEach(function(b){b.classList.remove('ac')});
 if($('m-'+p))$('m-'+p).classList.add('ac');
 if(p==='sale'){if(editBillIdx<0&&!$('sTerms').value)$('sTerms').value=curB().terms||defaultTerms;if(editBillIdx<0){$('sDate').value=todayStr();$('sNo').value=nextSaleNo($('sDate').value)}genSerial('SALE')}
 if(p==='pur'){if(editBillIdx<0&&!$('pTerms').value)$('pTerms').value=curB().terms||defaultTerms;if(editBillIdx<0){$('pNo').value='PUR-'+String(DB.cntP).padStart(3,'0');$('pDate').value=todayStr()} genSerial('PURCHASE')}
 if(p==='hisab'){if(!$('hisabDate').value)$('hisabDate').value=todayStr();renderHisab();setFY()}
-if(p==='serial')renderSerialHistory();if(p==='setting'&&typeof renderPinStatus==='function')renderPinStatus();window.scrollTo(0,0)}
+if(p==='serial')renderSerialHistory();if(p==='setting'&&typeof renderPinStatus==='function')renderPinStatus();if(p==='receipt'&&typeof renderReceipts==='function')renderReceipts();window.scrollTo(0,0)}
 function saveApiKey(){var k=$('apiKeyInput').value.trim();if(!k)return alert('Key paste karo');GEMINI_KEY=k;localStorage.setItem('GEMINI_KEY',k);$('keyStatus').innerText='Key Save Ho Gayi';alert('Key Save Ho Gayi')}
 function switchBiz(){DB.curBiz=+$('bizSel').value;save()}
 var defaultTerms='E. and O.E.\n1. Goods once sold will not be taken back.\n2. Interest @ 18% p.a. will be charged if the payment is not made within the stipulated time.\n3. Any dispute shall be decided by MSME Council Nagpur';
@@ -449,10 +453,120 @@ var b={biz:DB.curBiz,bizName:cb.name,bizEmail:cb.email||'',bizBank:cb.bank||'',b
 type:mode,no:$(isS?'sNo':'pNo').value,date:$(isS?'sDate':'pDate').value,vBill:isS?'':$('pVendorBill').value,
 party:p.name,partyIdx:pIdx,phone:p.phone,pgst:p.gst,pemail:p.email,addr:p.addr,items:JSON.parse(JSON.stringify(arr)),
 sub:sub,freight:freight,extraDisc:extra,chargeName:$(isS?'sChargeName':'pChargeName').value.trim(),chargeAmt:chargeAmt,note:$(isS?'sNote':'pNote').value.trim(),terms:$(isS?'sTerms':'pTerms').value.trim(),gst:Math.max.apply(null,[g].concat(arr.map(function(x){return x.gst!==undefined?x.gst:g}))),cgst:arr.reduce(function(a,x){return a+x.total*(x.gst!==undefined?x.gst:g)/200},0),sgst:arr.reduce(function(a,x){return a+x.total*(x.gst!==undefined?x.gst:g)/200},0),
-grand:Math.round(sub+arr.reduce(function(a,x){return a+x.total*(x.gst!==undefined?x.gst:g)/100},0)+freight+chargeAmt-extra),pay:$(isS?'sPay':'pPay').value,
+grand:Math.round(sub+arr.reduce(function(a,x){return a+x.total*(x.gst!==undefined?x.gst:g)/100},0)+freight+chargeAmt-extra),pay:$(isS?'sPay':'pPay').value,chequeNo:$(isS?'sPay':'pPay').value==='Cheque'?$(isS?'sChequeNo':'pChequeNo').value.trim():'',chequeDate:$(isS?'sPay':'pPay').value==='Cheque'?$(isS?'sChequeDate':'pChequeDate').value:'',
 deliveryBy:isS?$('sDeliveryBy').value:'',deliveryAt:isS?$('sDeliveryAt').value:''};
 if(editBillIdx>=0){DB.bills[editBillIdx]=b;editBillIdx=-1}else{DB.bills.unshift(b);if(isS)DB.cntS++;else DB.cntP++}
 if(isS){curS=[];$('sExtraDisc').value=0;$('sChargeName').value='';$('sChargeAmt').value=0;$('sNote').value='';$('sTerms').value=curB().terms||defaultTerms}else{curP=[];$('pChargeName').value='';$('pChargeAmt').value=0;$('pNote').value='';$('pTerms').value=curB().terms||defaultTerms}save();openBill(b)}
+
+function parseBankLines(cb,b){
+ var bk=String((cb&&cb.bank)||(b&&b.bizBank)||'')+' '+String((cb&&cb.upi)||(b&&b.bizUpi)||'');
+ var upiId='',m=bk.match(/[\w.\-]{2,}@[a-zA-Z]{2,}/g);
+ if(m){for(var i=0;i<m.length;i++){if(!/\.com$/i.test(m[i])){upiId=m[i];break}}}
+ var ifsc=(bk.match(/[A-Z]{4}0[A-Z0-9]{6}/i)||[''])[0].toUpperCase();
+ var acc=(bk.match(/\d{9,18}/)||[''])[0];
+ var bname=bk;
+ if(upiId)bname=bname.split(upiId).join(' ');
+ if(ifsc)bname=bname.replace(new RegExp(ifsc,'ig'),' ');
+ if(acc)bname=bname.split(acc).join(' ');
+ bname=bname.replace(/bank\s*details\s*:?[-:]?/ig,' ').replace(/upi\s*id\s*:?[-:]?/ig,' ')
+  .replace(/account\s*(no\.?|number)?\s*:?[-:]?/ig,' ').replace(/a\/?c\s*(no\.?|number)?\s*:?[-:]?/ig,' ')
+  .replace(/ifsc\s*(code)?\s*:?[-:]?/ig,' ').replace(/\d{4,}/g,' ')
+  .replace(/[-:]+/g,' ').replace(/\s{2,}/g,' ').trim();
+ var lines=[];
+ if(bname)lines.push(bname);
+ if(acc)lines.push('Account No.: '+acc);
+ if(ifsc)lines.push('IFSC Code: '+ifsc);
+ if(upiId)lines.push('UPI ID:- '+upiId);
+ return lines;
+}
+
+function payModeChange(mode){var isS=mode==='SALE';
+ var box=$(isS?'sChequeBox':'pChequeBox');if(box)box.classList.toggle('hidden',$(isS?'sPay':'pPay').value!=='Cheque')}
+function rModeChange(){$('rChequeBox').classList.toggle('hidden',$('rMode').value!=='Cheque')}
+function rTypeChange(){renderReceipts()}
+function ensureReceipts(){if(!Array.isArray(DB.receipts))DB.receipts=[];if(!DB.cntCR)DB.cntCR=1;if(!DB.cntSR)DB.cntSR=1}
+function saveReceipt(){ensureReceipts();
+ var type=$('rType').value,party=$('rParty').value.trim(),amt=+$('rAmt').value||0;
+ if(!party)return alert('Party ka naam daalo');
+ if(amt<=0)return alert('Amount daalo');
+ var mode=$('rMode').value;
+ if(mode==='Cheque'&&!$('rChequeNo').value.trim())return alert('Cheque number daalo');
+ var no=(type==='CUSTOMER'?'CREC-':'SREC-')+String(type==='CUSTOMER'?DB.cntCR:DB.cntSR).padStart(3,'0');
+ var r={biz:DB.curBiz,bizName:curB().name,type:type,no:no,party:party,phone:$('rPhone').value.trim(),
+  amt:amt,date:$('rDate').value||todayStr(),mode:mode,
+  chequeNo:mode==='Cheque'?$('rChequeNo').value.trim():'',
+  chequeDate:mode==='Cheque'?$('rChequeDate').value:'',
+  inv:$('rInv').value.trim(),note:$('rNote').value.trim()};
+ DB.receipts.unshift(r);
+ if(type==='CUSTOMER')DB.cntCR++;else DB.cntSR++;
+ save();renderReceipts();
+ $('rAmt').value='';$('rInv').value='';$('rNote').value='';$('rChequeNo').value='';$('rChequeDate').value='';
+ alert('Receipt save ho gayi: '+no)}
+function renderReceipts(){ensureReceipts();
+ if(!$('rDate').value)$('rDate').value=todayStr();
+ var want=$('rType').value==='CUSTOMER'?'Customer':'Vendor';
+ $('rPartyList').innerHTML=DB.party.filter(function(p){return p.biz==DB.curBiz&&p.type===want})
+  .map(function(p){return'<option value="'+esc(p.name)+'">'}).join('');
+ var list=DB.receipts.filter(function(r){return r.biz==DB.curBiz});
+ $('receiptList').innerHTML=list.map(function(r){var i=DB.receipts.indexOf(r);
+  return'<div class="it"><b>'+esc(r.no)+'</b> ['+(r.type==='CUSTOMER'?'Customer':'Supplier')+'] - '+esc(r.party)+
+  '<br><span class="small">'+r.date+' | '+esc(r.mode)+(r.chequeNo?' | Cheque '+esc(r.chequeNo):'')+' | Rs '+r.amt+'</span>'+
+  '<div class="row" style="margin-top:6px"><button class="b sm" onclick="downloadReceipt('+i+')">PDF</button>'+
+  '<button class="g sm" onclick="shareReceipt('+i+')">SHARE</button>'+
+  '<button class="r sm" onclick="deleteReceipt('+i+')">DELETE</button></div></div>'}).join('')||'Koi Receipt Nahi'}
+function deleteReceipt(i){ensureReceipts();var r=DB.receipts[i];if(!r)return;
+ if(!confirm('Receipt '+r.no+' delete karna hai? Khata me udhari wapas badh jayegi.'))return;
+ DB.receipts.splice(i,1);save();renderReceipts()}
+function makeReceiptPDF(r){var cb=DB.biz[r.biz]||curB();
+ var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),L=10,W=190,y=8;
+ doc.setLineWidth(.35);
+ function T(t,x,yy,size,bold,align){doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size||10);
+  doc.text(String(t==null?'':t),x,yy,align?{align:align}:undefined)}
+ function cell(x,yy,w,h){doc.rect(x,yy,w,h)}
+ cell(L,y,63,8);cell(L+63,y,64,8);cell(L+127,y,63,8);
+ T(cb.gst?'GSTIN : '+cb.gst:'',L+2,y+5.5,8,1);
+ T('PAYMENT RECEIPT',L+95,y+5.5,13,1,'center');
+ T(r.type==='CUSTOMER'?'Customer Copy':'Supplier Copy',L+W-2,y+5.5,8,0,'right');y+=8;
+ cell(L,y,24,24);cell(L+24,y,166,24);
+ if(cb.logo){try{doc.addImage(cb.logo,cb.logo.indexOf('image/png')>=0?'PNG':'JPEG',L+2,y+2,20,20)}catch(e){}}
+ T(cb.name,L+107,y+8,16,1,'center');
+ T(cb.addr||'',L+107,y+13,8,0,'center');
+ T('Mobile No : '+(cb.phone||'')+(cb.email?'   email : '+cb.email:''),L+107,y+18,8,1,'center');y+=24;
+ cell(L,y,95,14);cell(L+95,y,95,14);
+ T('Receipt No. : '+r.no,L+2,y+6,10,1);T('Date : '+r.date,L+2,y+11,10);
+ T(r.type==='CUSTOMER'?'Received From :':'Paid To :',L+97,y+6,10,1);
+ T(r.party,L+97,y+11,11,1);y+=14;
+ var rows=[['Amount','Rs '+Number(r.amt).toFixed(2)],
+  ['Amount in Words','Rupees '+numToWords(r.amt)+' Only'],
+  ['Payment Mode',r.mode]];
+ if(r.mode==='Cheque'){rows.push(['Cheque Number',r.chequeNo||'-']);rows.push(['Cheque Date',r.chequeDate||'-'])}
+ if(r.inv)rows.push(['Against Invoice No.',r.inv]);
+ if(r.note)rows.push(['Note',r.note]);
+ rows.forEach(function(row){cell(L,y,55,9);cell(L+55,y,135,9);
+  T(row[0],L+2,y+6,10,1);T(row[1],L+57,y+6,10);y+=9});
+ y+=6;cell(L,y,95,34);cell(L+95,y,95,34);
+ if(r.type==='CUSTOMER'){
+  T('Receiver Signature :',L+2,y+6,10,1);
+  T('for '+cb.name,L+97,y+14,10,1);
+  T('Authorised Signatory',L+97,y+30,10,1);
+ }else{
+  T('for '+cb.name,L+2,y+14,10,1);
+  T('Authorised Signatory',L+2,y+30,10,1);
+  T('Receiver Signature :',L+97,y+6,10,1);
+  T('( '+r.party+' )',L+97,y+30,10,1);
+ }
+ return doc}
+function downloadReceipt(i){ensureReceipts();var r=DB.receipts[i];if(!r)return;
+ loadPdfLib(async function(){try{await savePdfDoc(makeReceiptPDF(r),r.no+'-'+r.party+'.pdf')}catch(e){alert('PDF error: '+e.message)}})}
+function shareReceipt(i){ensureReceipts();var r=DB.receipts[i];if(!r)return;
+ loadPdfLib(async function(){try{
+  var blob=makeReceiptPDF(r).output('blob'),fn=safeName(r.no+'-'+r.party+'.pdf');
+  var txt='Namaste '+r.party+', '+r.bizName+' se Payment Receipt '+r.no+' - Rs '+r.amt+' ('+r.mode+'). PDF bhej raha hu.';
+  if(window.AndroidFolder&&AndroidFolder.shareFile){AndroidFolder.shareFile(fn,await blobB64(blob),txt,'whatsapp');return}
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+  if(r.phone)setTimeout(function(){window.open('https://wa.me/91'+r.phone+'?text='+encodeURIComponent(txt))},800);
+ }catch(e){alert('PDF error: '+e.message)}})}
+
 function openBill(b){if(typeof b==='number')b=DB.bills[b];curBill=b;show('view');var isGST=(b.gst>0||b.items.some(function(x){return x.gst>0})),cb=DB.biz[b.biz]||curB();
 var totalQty=b.items.reduce(function(a,x){return a+x.qty},0);
 var rows=b.items.map(function(x,i){var ga=x.total*b.gst/100;
@@ -463,8 +577,8 @@ if(b.chargeAmt)totals+='<tr><td style="text-align:right">Add : '+esc(b.chargeNam
 if(b.extraDisc)totals+='<tr><td style="text-align:right">Less : Extra Discount / Round Off</td><td style="text-align:right">- '+b.extraDisc.toFixed(2)+'</td></tr>';
 var tax=isGST?'<table><tr><th>Tax Rate</th><th>Taxable Amt.</th><th>CGST Amt.</th><th>SGST Amt.</th><th>Total Tax</th></tr><tr><td>'+b.gst+'%</td><td>'+b.sub.toFixed(2)+'</td><td>'+b.cgst.toFixed(2)+'</td><td>'+b.sgst.toFixed(2)+'</td><td>'+(b.cgst+b.sgst).toFixed(2)+'</td></tr></table>':'';
 var qr=b.bizQr||getQrUrl(cb,b.grand)||b.bizQrUrl;
-var qrHtml=qr?'<div style="text-align:center"><img src="'+qr+'" style="width:90px;height:90px;object-fit:contain"><br><b>Scan to Pay - UPI</b><br>'+esc(cb.bank||b.bizBank||'')+'</div>':'';
-var bank=(cb.upi||cb.bank||qr)?'<tr><td><b>BANK DETAILS: '+esc(cb.upi||b.bizUpi||'')+'</b><br>'+esc(cb.bank||b.bizBank||'')+'</td><td style="text-align:center">'+qrHtml+'</td></tr>':'';
+var qrHtml=qr?'<div style="text-align:center"><img src="'+qr+'" style="width:90px;height:90px;object-fit:contain"><br><b>Scan to Pay - UPI</b></div>':'';
+var blinesV=parseBankLines(cb,b);var bank=(blinesV.length||qr)?'<tr><td><b>BANK DETAILS-</b><br>'+blinesV.map(function(t){return esc(t)}).join('<br>')+'</td><td style="text-align:center">'+qrHtml+'</td></tr>':'';
 $('invView').innerHTML='<div class="inv"><table><tr><td>'+(isGST?'<b>GSTIN : '+esc(cb.gst||'')+'</b>':'')+'</td><td style="text-align:center"><b style="font-size:15px">'+(isGST?'TAX INVOICE':'INVOICE')+'</b></td><td style="text-align:right"><i>'+(isGST?'Original Copy':'')+'</i></td></tr></table>'
 +'<div class="head" style="display:flex;align-items:center;gap:10px"><div style="width:80px">'+((b.bizLogo||cb.logo)?'<img src="'+(b.bizLogo||cb.logo)+'">':'')+'</div><div style="flex:1;text-align:center"><h1>'+esc(cb.name)+'</h1><p>'+esc(cb.addr)+'</p><p><b>Mobile No : '+esc(cb.phone)+'</b>'+(cb.email?' email : '+esc(cb.email):'')+'</p></div><div style="width:80px"></div></div>'
 +'<table><tr><td style="width:50%"><b><i>Party Details :</i></b><br><b>'+esc(b.party)+'</b><br>'+esc(b.addr)+'<br>Party E-Mail ID : '+esc(b.pemail||'')+'<br>Party Mobile No : '+esc(b.phone)+(b.pgst?'<br>GSTIN : <b>'+esc(b.pgst)+'</b>':'')+'</td>'
@@ -476,10 +590,10 @@ $('invView').innerHTML='<div class="inv"><table><tr><td>'+(isGST?'<b>GSTIN : '+e
 +'<table>'+bank+'<tr><td style="width:50%"><b><u>Terms and Conditions</u></b><br>E. and O.E.<br><b>1. Goods once sold will not be taken back.</b><br>2. Interest @ 18% p.a. will be charged if the payment is not made within the stipulated time.<br>3. Any dispute shall be decided by MSME Council Nagpur</td>'
 +'<td><b>Receiver Signature :</b><br><br><br><b>for '+esc(cb.name)+'</b><br><br><br><b>Authorised Signatory</b></td></tr></table></div>'}
 function editBill(){if(!curBill)return;editBillIdx=DB.bills.indexOf(curBill);var b=curBill,isS=b.type==='SALE';show(isS?'sale':'pur');
-if(isS){$('sNo').value=b.no;$('sDate').value=b.date;$('sType').value=b.gst;$('sPay').value=b.pay;$('sFreight').value=b.freight||0;$('sExtraDisc').value=b.extraDisc||0;
+if(isS){$('sNo').value=b.no;$('sDate').value=b.date;$('sType').value=b.gst;$('sPay').value=b.pay;$('sChequeNo').value=b.chequeNo||'';$('sChequeDate').value=b.chequeDate||'';payModeChange('SALE');$('sFreight').value=b.freight||0;$('sExtraDisc').value=b.extraDisc||0;
 $('sChargeName').value=b.chargeName||'';$('sChargeAmt').value=b.chargeAmt||0;$('sNote').value=b.note||'';$('sTerms').value=b.terms||curB().terms||defaultTerms;$('sDeliveryBy').value=b.deliveryBy||'';$('sDeliveryAt').value=b.deliveryAt||'';$('sCustName').value=b.party;$('sCustPhone').value=b.phone||'';
 $('sCustGst').value=b.pgst||'';$('sCustEmail').value=b.pemail||'';$('sCustAddr').value=b.addr||'';curS=JSON.parse(JSON.stringify(b.items));renderCur('SALE')}
-else{$('pNo').value=b.no;$('pDate').value=b.date;$('pType').value=b.gst;$('pPay').value=b.pay;$('pFreight').value=b.freight||0;$('pVendorBill').value=b.vBill||'';
+else{$('pNo').value=b.no;$('pDate').value=b.date;$('pType').value=b.gst;$('pPay').value=b.pay;$('pChequeNo').value=b.chequeNo||'';$('pChequeDate').value=b.chequeDate||'';payModeChange('PURCHASE');$('pFreight').value=b.freight||0;$('pVendorBill').value=b.vBill||'';
 $('pChargeName').value=b.chargeName||'';$('pChargeAmt').value=b.chargeAmt||0;$('pNote').value=b.note||'';$('pTerms').value=b.terms||curB().terms||defaultTerms;$('pVendorName').value=b.party;$('pVendorPhone').value=b.phone||'';$('pVendorGst').value=b.pgst||'';$('pVendorEmail').value=b.pemail||'';$('pVendorAddr').value=b.addr||'';
 curP=JSON.parse(JSON.stringify(b.items));renderCur('PURCHASE')}alert('Edit Mode')}
 function deleteBill(){if(curBill&&confirm('Delete karna hai?')){DB.bills.splice(DB.bills.indexOf(curBill),1);save();show('list')}}
@@ -692,7 +806,12 @@ var parties=[...new Set(myBills.map(function(b){return b.party}))];
 $('stParty').innerHTML='<option value="">All Party</option>'+parties.map(function(p){return'<option>'+esc(p)+'</option>'}).join('');
 $('recent').innerHTML=myBills.slice(0,5).map(function(b){return'<div class="it" onclick="openBill(DB.bills['+DB.bills.indexOf(b)+'])"><b>'+esc(b.no)+'</b> ['+b.type+'] '+esc(b.party)+' - Rs '+b.grand+'</div>'}).join('')||'No Bills';
 var udhari=myBills.filter(function(b){return b.pay==='Udhari'});
-$('khataList').innerHTML=(udhari.length?'<p><b>Total Udhari: Rs '+udhari.reduce(function(a,b){return a+b.grand},0)+'</b></p>':'')+
+var myRec=(DB.receipts||[]).filter(function(r){return r.biz==DB.curBiz});
+function recPaid(party,type){return myRec.filter(function(r){return r.party.toLowerCase()===String(party).toLowerCase()&&r.type===(type==='SALE'?'CUSTOMER':'SUPPLIER')}).reduce(function(a,r){return a+(+r.amt||0)},0)}
+var parties={};udhari.forEach(function(b){var k=b.type+'|'+b.party;if(!parties[k])parties[k]={party:b.party,type:b.type,total:0};parties[k].total+=b.grand});
+var summary=Object.keys(parties).map(function(k){var p=parties[k],paid=recPaid(p.party,p.type),bacha=p.total-paid;
+ return'<div class="it"><b>'+esc(p.party)+'</b> ['+p.type+']<br><span class="small">Udhari Rs '+p.total+' | Receipt se mila Rs '+paid+' | <b>Bacha Rs '+bacha+'</b></span></div>'}).join('');
+$('khataList').innerHTML=(udhari.length?'<p><b>Total Udhari: Rs '+udhari.reduce(function(a,b){return a+b.grand},0)+'</b></p>'+summary+'<hr>':'')+
 (udhari.map(function(b){return'<div class="it" onclick="openBill(DB.bills['+DB.bills.indexOf(b)+'])"><b>'+esc(b.party)+'</b> - '+esc(b.no)+' ['+b.type+'] - Rs '+b.grand+'<br><span class="small">'+b.date+'</span></div>'}).join('')||'Koi Udhari Nahi');
 var td=todayStr();$('todayDate').innerText=td;var c=calcDay(td);
 $('dSale').innerText='Rs '+c.totalS;$('dSaleCnt').innerText=c.s.length+' bills';
