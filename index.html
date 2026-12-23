@@ -338,9 +338,10 @@ var u='upi://pay?pa='+encodeURIComponent(upi)+'&pn='+encodeURIComponent(biz.name
 return'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data='+encodeURIComponent(u)}
 function cleanDB(){(DB.bills||[]).forEach(function(b){delete b.bizLogo;delete b.bizQr})}
 function save(){cleanDB();try{localStorage.setItem('KASHVI_V4',JSON.stringify(DB))}
-catch(e){try{localStorage.removeItem('KASHVI_V4');localStorage.setItem('KASHVI_V4',JSON.stringify(DB))}
-catch(e2){alert('Storage full hai - Backup leke purane bill delete karo')}}if(typeof cloudSaveSoon==='function')cloudSaveSoon();render()}
-function curB(){return DB.biz[DB.curBiz]||DB.biz[0]}
+catch(e){alert('Phone storage full hai - Setting se Backup le lo, purana data delete nahi hua hai')}
+try{if(typeof cloudSaveSoon==='function')cloudSaveSoon()}catch(e){}
+try{render()}catch(e){}}
+function curB(){return (DB.biz&&DB.biz[DB.curBiz])||(DB.biz&&DB.biz[0])||{name:'KASHVI CCTV SERVICES',owner:'',phone:'',addr:'',logo:'',qr:''}}
 function fyLabel(ds){var d=ds?new Date(ds+'T00:00:00'):new Date();var y=d.getFullYear();
 if(d.getMonth()<3)y--;return String(y).slice(2)+'-'+String(y+1).slice(2)}
 function bizInitials(){return (curB().name||'KCS').trim().split(/\s+/).map(function(w){return w[0]}).join('').toUpperCase().slice(0,5)||'KCS'}
@@ -817,10 +818,10 @@ function searchSerialFromHistory(i){$('serialInput').value=DB.serialHistory[i].c
 
 function render(){try{
 if(GEMINI_KEY)$('keyStatus').innerText='Key Save Hai';
-var cb=curB();$('topLogo').innerHTML=cb.logo?'<img src="'+cb.logo+'">':'';
+var cb=curB();$('topLogo').innerHTML=(cb.logo&&cb.logo.length<200000)?'<img src="'+cb.logo+'">':'';
 $('bizSel').innerHTML=DB.biz.map(function(b,i){return'<option value="'+i+'"'+(i==DB.curBiz?' selected':'')+'>'+esc(b.name)+'</option>'}).join('');
 $('topBiz').innerText=cb.name;$('curBizInfo').innerText='Current: '+cb.name;
-$('bizList').innerHTML=DB.biz.map(function(b,i){return'<div class="it" onclick="editBiz('+i+')">'+(b.logo?'<img src="'+b.logo+'" style="width:40px;height:40px;object-fit:cover;border-radius:8px"> ':'')+'<b>'+esc(b.name)+'</b><br><span class="small">'+esc(b.phone||'')+' | '+esc(b.gst||'')+'</span></div>'}).join('');
+$('bizList').innerHTML=DB.biz.map(function(b,i){return'<div class="it" onclick="editBiz('+i+')">'+((b.logo&&b.logo.length<200000)?'<img src="'+b.logo+'" style="width:40px;height:40px;object-fit:cover;border-radius:8px"> ':'')+'<b>'+esc(b.name)+'</b><br><span class="small">'+esc(b.phone||'')+' | '+esc(b.gst||'')+'</span></div>'}).join('');
 var myParty=DB.party.filter(function(p){return p.biz==DB.curBiz});
 var curS=$('sParty').value,curP=$('pParty').value;
 $('sParty').innerHTML='<option value="-1">-- Walk-in / Naya Customer --</option>'+myParty.filter(function(p){return p.type==='Customer'}).map(function(p){return'<option value="'+DB.party.indexOf(p)+'">'+esc(p.name)+' - '+esc(p.phone||'')+'</option>'}).join('');
@@ -925,8 +926,7 @@ function cloudReadData(d,cb){
 function cloudSaveSoon(){if(!cloudUser||!cloudReady||applyingRemote)return;
  clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudUpload,800)}
 function applyRemote(d,ts){try{var nd=JSON.parse(d);if(!nd||!nd.biz||!nd.bills)return;
- applyingRemote=true;DB=nd;if(!Array.isArray(DB.biz))DB.biz=[DB.biz];if(!DB.serialHistory)DB.serialHistory=[];
- localStorage.setItem('KASHVI_V4',JSON.stringify(DB));
+ applyingRemote=true;DB=nd;if(!Array.isArray(DB.biz))DB.biz=[DB.biz];if(!DB.serialHistory)DB.serialHistory=[];if(!Array.isArray(DB.party))DB.party=[];if(!Array.isArray(DB.item))DB.item=[];if(!Array.isArray(DB.receipts))DB.receipts=[];if(!(DB.curBiz>=0&&DB.curBiz<DB.biz.length))DB.curBiz=0;try{localStorage.setItem('KASHVI_V4',JSON.stringify(DB))}catch(e){}
  lastCloudTs=ts;localStorage.setItem('KASHVI_CLOUD_TS',ts);
  render();applyingRemote=false;if(typeof pinCheckLock==='function')pinCheckLock();
  setCloudStatus('Data internet se aa gaya ✓ '+cloudUser.email);
