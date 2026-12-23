@@ -208,10 +208,10 @@ function loadDB(){try{var d=JSON.parse(localStorage.getItem('KASHVI_V4'));if(!d|
 var DB=loadDB();
 setTimeout(function(){try{cleanDB();var changed=false;
 (DB.biz||[]).forEach(function(b){['logo','qr'].forEach(function(k){
-if(b[k]&&b[k].length>200000){var img=new Image();img.onload=function(){
-var max=k==='logo'?300:500,sc=Math.min(1,max/Math.max(img.width,img.height));
+if(b[k]&&b[k].length>40000){var img=new Image();img.onload=function(){
+var max=k==='logo'?220:360,sc=Math.min(1,max/Math.max(img.width,img.height));
 var c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
-c.getContext('2d').drawImage(img,0,0,c.width,c.height);b[k]=c.toDataURL('image/png');save()};
+var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);b[k]=c.toDataURL('image/jpeg',0.72);save()};
 img.src=b[k]}})});
 save()}catch(e){}},500);if(!DB.serialHistory)DB.serialHistory=[];if(!Array.isArray(DB.biz))DB.biz=[DB.biz];
 var curS=[],curP=[],editCurIdx={SALE:-1,PURCHASE:-1},curBill=null,editBizIdx=-1,editItemIdx=-1,editBillIdx=-1,editPartyIdx=-1;
@@ -325,12 +325,12 @@ function three(x){var h=Math.floor(x/100),r=x%100;return(h?a[h]+' Hundred':'')+(
 var o='',cr=Math.floor(n/1e7),lk=Math.floor(n%1e7/1e5),th=Math.floor(n%1e5/1e3),hu=n%1e3;
 if(cr)o+=three(cr)+' Crore ';if(lk)o+=three(lk)+' Lakh ';if(th)o+=three(th)+' Thousand ';if(hu)o+=three(hu);return o.trim()}
 function shrinkImg(f,max,cb){var img=new Image();img.onload=function(){var sc=Math.min(1,max/Math.max(img.width,img.height));
-var c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
-c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/png'))};
-img.onerror=function(){var r=new FileReader();r.onload=function(){cb(r.result)};r.readAsDataURL(f)};
+var c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
+var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',0.72))};
+img.onerror=function(){alert('Ye photo nahi khuli, dusri photo chunno');cb('')};
 img.src=URL.createObjectURL(f)}
-function previewLogo(e){var f=e.target.files[0];if(!f)return;shrinkImg(f,300,function(d){tmpLogo=d;$('bzLogoPrev').src=tmpLogo;$('bzLogoPrev').classList.remove('hidden')})}
-function previewQr(e){var f=e.target.files[0];if(!f)return;shrinkImg(f,500,function(d){tmpQr=d;$('bzQrPrev').src=tmpQr;$('bzQrPrev').classList.remove('hidden')})}
+function previewLogo(e){var f=e.target.files[0];if(!f)return;shrinkImg(f,220,function(d){tmpLogo=d;$('bzLogoPrev').src=tmpLogo;$('bzLogoPrev').classList.remove('hidden')})}
+function previewQr(e){var f=e.target.files[0];if(!f)return;shrinkImg(f,360,function(d){tmpQr=d;$('bzQrPrev').src=tmpQr;$('bzQrPrev').classList.remove('hidden')})}
 function removeQr(){tmpQr='';$('bzQrPrev').classList.add('hidden');$('bzQrFile').value='';if(editBizIdx>=0){DB.biz[editBizIdx].qr='';save()}alert('QR hata diya')}
 function removeLogo(){tmpLogo='';$('bzLogoPrev').classList.add('hidden');$('bzLogoFile').value='';if(editBizIdx>=0){DB.biz[editBizIdx].logo='';save()}alert('Logo hata diya')}
 function getQrUrl(biz,amount){if(biz.qr)return biz.qr;var upi=(biz.bank||'').trim();if(!upi||upi.indexOf('@')<0)return'';
@@ -901,10 +901,27 @@ function cloudLogin(){var m=document.getElementById('loginMsg');m.innerText='Log
 function cloudDoc(){return firebase.firestore().collection('users').doc(cloudUser.uid)}
 function cloudUpload(){if(!cloudUser||!cloudReady||applyingRemote)return;
  var ts=Date.now();setCloudStatus('Sync ho raha hai...');
- cloudDoc().set({data:JSON.stringify(DB),updatedAt:ts,email:cloudUser.email}).then(function(){
+ var data=JSON.stringify(DB),parts=[];
+ for(var i=0;i<data.length;i+=700000)parts.push(data.slice(i,i+700000));
+ if(!parts.length)parts.push('');
+ var ref=cloudDoc(),jobs=parts.map(function(p,idx){
+  return ref.collection('chunks').doc(String(idx)).set({data:p,updatedAt:ts})});
+ Promise.all(jobs).then(function(){
+  return ref.set({data:'',chunkCount:parts.length,totalLength:data.length,updatedAt:ts,email:cloudUser.email});
+ }).then(function(){
   lastCloudTs=ts;localStorage.setItem('KASHVI_CLOUD_TS',ts);
-  setCloudStatus('Data internet par save ho gaya ✓ '+cloudUser.email);
+  setCloudStatus('Data internet par save ho gaya \u2713 '+cloudUser.email);
  }).catch(function(e){setCloudStatus('Sync nahi hua, net check karo: '+e.message)})}
+function cloudReadData(d,cb){
+ if(d&&d.chunkCount){
+  var jobs=[];
+  for(var i=0;i<d.chunkCount;i++)(function(idx){
+   jobs.push(cloudDoc().collection('chunks').doc(String(idx)).get().then(function(s){
+    return s.exists?(s.data().data||''):''}));
+  })(i);
+  Promise.all(jobs).then(function(parts){cb(parts.join(''))}).catch(function(){cb('')});
+ }else cb(d?d.data||'':'');
+}
 function cloudSaveSoon(){if(!cloudUser||!cloudReady||applyingRemote)return;
  clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudUpload,800)}
 function applyRemote(d,ts){try{var nd=JSON.parse(d);if(!nd||!nd.biz||!nd.bills)return;
@@ -969,11 +986,11 @@ try{
   cloudDoc().get().then(function(snap){
    cloudReady=true;
    if(snap.exists){var d=snap.data();
-    if(d.updatedAt>lastCloudTs)applyRemote(d.data,d.updatedAt);
+    if(d.updatedAt>lastCloudTs)cloudReadData(d,function(txt){if(txt)applyRemote(txt,d.updatedAt)});
     else setCloudStatus('Login hai ✓ '+u.email);
    }else{cloudUpload()}
    unsubCloud=cloudDoc().onSnapshot(function(s){if(!s.exists)return;var d=s.data();
-    if(d.updatedAt>lastCloudTs)applyRemote(d.data,d.updatedAt)});
+    if(d.updatedAt>lastCloudTs)cloudReadData(d,function(txt){if(txt)applyRemote(txt,d.updatedAt)})});
   }).catch(function(e){cloudReady=true;setCloudStatus('Data lane me dikkat: '+e.message)});
  });
 }catch(e){setCloudStatus('Login system load nahi hua, net check karo')}
