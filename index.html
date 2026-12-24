@@ -52,7 +52,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <input id="pinSet2" type="password" inputmode="numeric" maxlength="4" placeholder="Naya PIN phir dalo"><br><br>
 <button class="g" onclick="setPinFromSetting()">PIN SAVE KARO</button><br><br>
 <button class="r" onclick="removePin()">PIN HATAO</button></div>
-<div class="card"><h3 style="margin:0">Backup</h3><br><button class="y" onclick="exportData()">BACKUP DOWNLOAD</button><br><br><label><b>BACKUP RESTORE</b></label><input type="file" accept=".json" onchange="importData(event)"><br><br><br><button class="b" onclick="driveBackup()">GOOGLE DRIVE BACKUP</button><br><br>
+<div class="card"><h3 style="margin:0">Backup</h3><br><button class="y" onclick="exportData()">BACKUP DOWNLOAD</button><br><br><label><b>BACKUP RESTORE</b></label><input type="file" accept="application/json,.json,text/plain" onchange="importData(event)"><br><br><br><button class="b" onclick="driveBackup()">GOOGLE DRIVE BACKUP</button><br><br>
 <button class="b" onclick="driveRestore()">DRIVE SE RESTORE</button><p class="small" id="driveStatus"></p><br>
 </div><div class="card"><h3>AI Key Setup</h3><input id="apiKeyInput" placeholder="Gemini API Key yaha paste karo">
 <button class="y" onclick="saveApiKey()">KEY SAVE KARO</button><p class="small" id="keyStatus"></p></div><div class="card"><h3 style="margin:0;color:red">Danger</h3><p class="small">DATA RESET dabane se is phone/browser ka sab data clear ho jayega. Pehle backup download kar lo.</p><button class="r" onclick="if(confirm('Sab data clear ho jayega?')){localStorage.clear();location.reload();}">DATA RESET</button></div></div>
@@ -206,14 +206,18 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <script>
 function loadDB(){try{var d=JSON.parse(localStorage.getItem('KASHVI_V4'));if(!d||!d.biz||!d.bills)throw 0;return d}catch(e){return{biz:[{name:'KASHVI CCTV SERVICES',owner:'PRITAM HIREKHAN',phone:'9763662707',gst:'',upi:'',addr:'Nagpur',logo:'',email:'',bank:'',qr:''}],curBiz:0,party:[],item:[],bills:[],cntS:1,cntP:1,serialHistory:[]}}}
 var DB=loadDB();
-setTimeout(function(){try{cleanDB();var changed=false;
+function __stripHuge(d){try{(d.biz||[]).forEach(function(b){['logo','qr'].forEach(function(k){
+if(b[k]&&b[k].length>200000)b[k]='';});});
+(d.bills||[]).forEach(function(b){delete b.bizLogo;delete b.bizQr;});}catch(e){}return d}
+__stripHuge(DB);try{localStorage.setItem('KASHVI_V4',JSON.stringify(DB))}catch(e){}
+window.__shrinkStart=function(){try{cleanDB();var changed=false;
 (DB.biz||[]).forEach(function(b){['logo','qr'].forEach(function(k){
 if(b[k]&&b[k].length>40000){var img=new Image();img.onload=function(){
 var max=k==='logo'?220:360,sc=Math.min(1,max/Math.max(img.width,img.height));
 var c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
 var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);b[k]=c.toDataURL('image/jpeg',0.72);save()};
 img.src=b[k]}})});
-save()}catch(e){}},500);if(!DB.serialHistory)DB.serialHistory=[];if(!Array.isArray(DB.biz))DB.biz=[DB.biz];
+save()}catch(e){}};if(!DB.serialHistory)DB.serialHistory=[];if(!Array.isArray(DB.biz))DB.biz=[DB.biz];
 var curS=[],curP=[],editCurIdx={SALE:-1,PURCHASE:-1},curBill=null,editBizIdx=-1,editItemIdx=-1,editBillIdx=-1,editPartyIdx=-1;
 var GEMINI_KEY=localStorage.getItem('GEMINI_KEY')||'',tmpLogo='',tmpQr='',html5Qr=null,barcodeTarget=null,lastScan='',lastScanTime=0;
 var barcodeStream=null,barcodeTrack=null,barcodeTimer=null,torchOn=false,useFront=false,savedSerials=[];
@@ -893,15 +897,18 @@ function setCloudStatus(t){var e=document.getElementById('cloudStatus');if(e)e.i
  var b=document.getElementById('cloudBtn');if(b)b.innerText=cloudUser?'Logout':'Login'}
 function hideLogin(){document.getElementById('loginPage').style.display='none';if(typeof pinResetWaiting!=='undefined'&&pinResetWaiting){if(cloudUser){pinForgot()}else{pinCheckLock()}}}
 function showLogin(){document.getElementById('loginPage').style.display='flex'}
-function cloudBtnClick(){if(cloudUser){if(confirm('Logout karein? Data internet par safe rahega.'))firebase.auth().signOut()}else showLogin()}
-function cloudLogin(){var m=document.getElementById('loginMsg');m.innerText='Login khul raha hai...';
+function cloudBtnClick(){if(cloudUser){if(confirm('Logout karein? Data internet par safe rahega.')){try{firebase.auth().signOut()}catch(e){} if(window.AndroidFolder&&AndroidFolder.cloudLogout)AndroidFolder.cloudLogout();}}else showLogin()}
+function cloudLogin(){var m=document.getElementById('loginMsg');m.innerText='Login khul raha hai...';if(window.AndroidFolder&&AndroidFolder.cloudLogin){AndroidFolder.cloudLogin();return}
  var p=new firebase.auth.GoogleAuthProvider();
- firebase.auth().signInWithPopup(p).catch(function(e){m.innerText='Login nahi hua: '+e.message;
-  if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')
-   firebase.auth().signInWithRedirect(p)})}
+ firebase.auth().signInWithPopup(p).catch(function(e){m.innerText='Dusre tarike se login khul raha hai...';
+   firebase.auth().signInWithRedirect(p).catch(function(e2){m.innerText='Login nahi hua: '+e2.message})})}
 function cloudDoc(){return firebase.firestore().collection('users').doc(cloudUser.uid)}
 function cloudUpload(){if(!cloudUser||!cloudReady||applyingRemote)return;
  var ts=Date.now();setCloudStatus('Sync ho raha hai...');
+ if(!(cloudUser&&cloudUser.uid)&&window.AndroidFolder&&AndroidFolder.cloudUploadPart){
+  var _d=JSON.stringify(DB),_n=Math.max(1,Math.ceil(_d.length/200000));
+  try{for(var _i=0;_i<_n;_i++)AndroidFolder.cloudUploadPart(_i,_d.slice(_i*200000,(_i+1)*200000),String(ts),_n)}
+  catch(e){setCloudStatus('Sync nahi hua: '+e.message)}return}
  var data=JSON.stringify(DB),parts=[];
  for(var i=0;i<data.length;i+=700000)parts.push(data.slice(i,i+700000));
  if(!parts.length)parts.push('');
@@ -923,14 +930,57 @@ function cloudReadData(d,cb){
   Promise.all(jobs).then(function(parts){cb(parts.join(''))}).catch(function(){cb('')});
  }else cb(d?d.data||'':'');
 }
+function startJsCloudListener(){
+ cloudDoc().get().then(function(snap){
+  cloudReady=true;
+  if(snap.exists){var d=snap.data();
+   if((d.data&&d.data.length>900000)||(d.totalLength&&d.totalLength>1500000)){cloudUpload()}
+   else if(d.updatedAt>lastCloudTs)cloudReadData(d,function(txt){if(txt)applyRemote(txt,d.updatedAt)});
+   else setCloudStatus('Login hai \u2713 '+cloudUser.email);
+  }else cloudUpload();
+  if(unsubCloud)unsubCloud();
+  unsubCloud=cloudDoc().onSnapshot(function(s){if(!s.exists)return;var d=s.data();
+   if(d.updatedAt>lastCloudTs&&!((d.data&&d.data.length>900000)||(d.totalLength&&d.totalLength>1500000)))
+    cloudReadData(d,function(txt){if(txt)applyRemote(txt,d.updatedAt)})});
+ }).catch(function(e){cloudReady=true;setCloudStatus('Data lane me dikkat: '+e.message)});
+}
+window.onGoogleIdToken=function(token,email){
+ var m0=document.getElementById('loginMsg');
+ if(m0)m0.innerText='Login ho raha hai...';
+ try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);}catch(e){}
+ var cred=firebase.auth.GoogleAuthProvider.credential(token);
+ firebase.auth().signInWithCredential(cred).then(function(res){
+  cloudUser=res.user;cloudReady=false;hideLogin();
+  setCloudStatus('Login ho gaya, data la raha hu... '+cloudUser.email);
+  startJsCloudListener();
+ }).catch(function(e){
+  var m=document.getElementById('loginMsg');if(m)m.innerText='Login nahi hua: '+e.message;
+  setCloudStatus('Login nahi hua: '+e.message)});
+};
 function cloudSaveSoon(){if(!cloudUser||!cloudReady||applyingRemote)return;
  clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudUpload,800)}
 function applyRemote(d,ts){try{var nd=JSON.parse(d);if(!nd||!nd.biz||!nd.bills)return;
- applyingRemote=true;DB=nd;if(!Array.isArray(DB.biz))DB.biz=[DB.biz];if(!DB.serialHistory)DB.serialHistory=[];if(!Array.isArray(DB.party))DB.party=[];if(!Array.isArray(DB.item))DB.item=[];if(!Array.isArray(DB.receipts))DB.receipts=[];if(!(DB.curBiz>=0&&DB.curBiz<DB.biz.length))DB.curBiz=0;try{localStorage.setItem('KASHVI_V4',JSON.stringify(DB))}catch(e){}
+ applyingRemote=true;DB=__stripHuge(nd);if(!Array.isArray(DB.biz))DB.biz=[DB.biz];if(!DB.serialHistory)DB.serialHistory=[];if(!Array.isArray(DB.party))DB.party=[];if(!Array.isArray(DB.item))DB.item=[];if(!Array.isArray(DB.receipts))DB.receipts=[];if(!(DB.curBiz>=0&&DB.curBiz<DB.biz.length))DB.curBiz=0;try{localStorage.setItem('KASHVI_V4',JSON.stringify(DB))}catch(e){}
  lastCloudTs=ts;localStorage.setItem('KASHVI_CLOUD_TS',ts);
  render();applyingRemote=false;if(typeof pinCheckLock==='function')pinCheckLock();
  setCloudStatus('Data internet se aa gaya ✓ '+cloudUser.email);
 }catch(e){applyingRemote=false}}
+
+window.onCloudUser=function(email){cloudUser={email:email};cloudReady=true;hideLogin();setCloudStatus('Login hai \u2713 '+email)};
+window.onCloudLoggedOut=function(){cloudUser=null;cloudReady=false;setCloudStatus('Login nahi hai, data sirf is device par hai');showLogin()};
+window.onCloudError=function(m){var e=document.getElementById('loginMsg');if(e)e.innerText=m;setCloudStatus(m)};
+window.onCloudUploaded=function(ts){lastCloudTs=+ts;try{if(window.AndroidFolder&&AndroidFolder.cloudKnown)AndroidFolder.cloudKnown(String(ts))}catch(e){}localStorage.setItem('KASHVI_CLOUD_TS',ts);setCloudStatus('Data internet par save ho gaya \u2713 '+(cloudUser?cloudUser.email:''))};
+window.onCloudData=function(data,ts){ts=+ts;if(!data||ts<=lastCloudTs)return;
+ if(!lastCloudTs){try{var nd=JSON.parse(data);var lc=(DB.bills||[]).length,rc=(nd.bills||[]).length;
+  if(lc>rc){cloudUpload();return}}catch(e){}}
+ applyRemote(data,ts)};
+window.onCloudEmpty=function(){cloudUpload()};
+window.onCloudReady=function(ts,count){ts=+ts;if(!count||ts<=lastCloudTs)return;
+ var parts=[];try{for(var i=0;i<count;i++)parts.push(AndroidFolder.getCloudPart(i)||'')}catch(e){return}
+ var data=parts.join('');if(!data)return;
+ if(!lastCloudTs){try{var nd=JSON.parse(data);var lc=(DB.bills||[]).length,rc=(nd.bills||[]).length;
+  if(lc>rc){cloudUpload();return}}catch(e){}}
+ applyRemote(data,ts)};
 
 var pinResetWaiting=false;
 function pinHashFn(p){var s='KASHVI_PIN_'+p,h=5381;for(var r=0;r<500;r++){for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0}}return 'p'+h.toString(36)}
@@ -938,12 +988,13 @@ function pinIsSet(){return !!(DB&&DB.pinHash)}
 function pinUnlocked(){try{return sessionStorage.getItem('KASHVI_UNLOCKED')==='1'}catch(e){return false}}
 function pinMarkUnlocked(){try{sessionStorage.setItem('KASHVI_UNLOCKED','1')}catch(e){}}
 function pinShow(){var e=document.getElementById('pinPage');if(e)e.style.display='flex';var i=document.getElementById('pinInput');if(i){i.value='';setTimeout(function(){i.focus()},100)}}
+function afterPinUnlock(){setCloudStatus('App khul gaya. Sync ke liye Login button dabao')}
 function pinHide(){var e=document.getElementById('pinPage');if(e)e.style.display='none'}
 function pinCheckLock(){if(pinIsSet()&&!pinUnlocked())pinShow()}
 function pinMsg(t){var e=document.getElementById('pinMsg');if(e)e.innerText=t}
 function pinUnlock(){var v=document.getElementById('pinInput').value.trim();
  if(!/^\d{4}$/.test(v)){pinMsg('4 number ka PIN dalo');return}
- if(pinHashFn(v)===DB.pinHash){pinMarkUnlocked();pinHide();pinMsg('')}else{pinMsg('Galat PIN hai, phir try karo');document.getElementById('pinInput').value=''}}
+ if(pinHashFn(v)===DB.pinHash){pinMarkUnlocked();pinHide();afterPinUnlock();pinMsg('')}else{pinMsg('Galat PIN hai, phir try karo');document.getElementById('pinInput').value=''}}
 function pinForgot(){if(cloudUser){pinResetWaiting=false;
   document.getElementById('pinUnlockBox').style.display='none';
   document.getElementById('pinResetBox').style.display='block';
@@ -975,7 +1026,17 @@ function removePin(){if(!pinIsSet()){alert('PIN laga hi nahi hai');return}
  if(!confirm('PIN hata dein? Phir app bina PIN khulega.'))return;
  delete DB.pinHash;save();renderPinStatus();alert('PIN hat gaya')}
 pinCheckLock();
-try{
+try{ if(window.AndroidFolder&&AndroidFolder.cloudCheck){
+ firebase.initializeApp(firebaseConfig);
+ firebase.auth().onAuthStateChanged(function(u){
+  if(!u){if(cloudUser){cloudUser=null;cloudReady=false;if(unsubCloud){unsubCloud();unsubCloud=null}
+   setCloudStatus('Login nahi hai, data sirf is device par hai')}return}
+  if(cloudUser&&cloudUser.uid===u.uid&&cloudReady)return;
+  cloudUser=u;cloudReady=false;hideLogin();
+  setCloudStatus('Login hai, data la raha hu... '+u.email);
+  startJsCloudListener();
+ });
+ }else{
  firebase.initializeApp(firebaseConfig);
  firebase.auth().getRedirectResult().catch(function(){});
  firebase.auth().onAuthStateChanged(function(u){
@@ -986,13 +1047,13 @@ try{
   cloudDoc().get().then(function(snap){
    cloudReady=true;
    if(snap.exists){var d=snap.data();
-    if(d.updatedAt>lastCloudTs)cloudReadData(d,function(txt){if(txt)applyRemote(txt,d.updatedAt)});
+    if(d.updatedAt>lastCloudTs)applyRemote(d.data,d.updatedAt);
     else setCloudStatus('Login hai ✓ '+u.email);
    }else{cloudUpload()}
    unsubCloud=cloudDoc().onSnapshot(function(s){if(!s.exists)return;var d=s.data();
-    if(d.updatedAt>lastCloudTs)cloudReadData(d,function(txt){if(txt)applyRemote(txt,d.updatedAt)})});
+    if(d.updatedAt>lastCloudTs)applyRemote(d.data,d.updatedAt)});
   }).catch(function(e){cloudReady=true;setCloudStatus('Data lane me dikkat: '+e.message)});
- });
+ });}
 }catch(e){setCloudStatus('Login system load nahi hua, net check karo')}
 </script>
 </body></html>
