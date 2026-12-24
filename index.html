@@ -243,8 +243,8 @@ function need(h){if(y+h>289){doc.addPage();y=8}}
 /* Upar wali patti */
 cell(L,y,63,7);cell(L+63,y,64,7);cell(L+127,y,63,7);
 T(isGST?'GSTIN : '+(cb.gst||''):'',L+2,y+4.8,8,1);
-T(isGST?'TAX INVOICE':'INVOICE',L+95,y+5,13,1,'center');
-T(isGST?'Original Copy':'',L+W-2,y+4.8,8,0,'right');y+=7;
+T(b.type==='PURCHASE'?'PURCHASE ENTRY':(isGST?'TAX INVOICE':'INVOICE'),L+95,y+5,13,1,'center');
+T((isGST&&b.type!=='PURCHASE')?'Original Copy':'',L+W-2,y+4.8,8,0,'right');y+=7;
 /* Business */
 var addrLines=wrap(cb.addr,156,8),bh=Math.max(24,13+addrLines.length*3.6);
 cell(L,y,24,bh);cell(L+24,y,166,bh);
@@ -584,7 +584,7 @@ var tax=isGST?'<table><tr><th>Tax Rate</th><th>Taxable Amt.</th><th>CGST Amt.</t
 var qr=b.bizQr||getQrUrl(cb,b.grand)||b.bizQrUrl;
 var qrHtml=qr?'<div style="text-align:center"><img src="'+qr+'" style="width:90px;height:90px;object-fit:contain"><br><b>Scan to Pay - UPI</b></div>':'';
 var blinesV=parseBankLines(cb,b);var bank=(blinesV.length||qr)?'<tr><td><b>BANK DETAILS-</b><br>'+blinesV.map(function(t){return esc(t)}).join('<br>')+'</td><td style="text-align:center">'+qrHtml+'</td></tr>':'';
-$('invView').innerHTML='<div class="inv"><table><tr><td>'+(isGST?'<b>GSTIN : '+esc(cb.gst||'')+'</b>':'')+'</td><td style="text-align:center"><b style="font-size:15px">'+(isGST?'TAX INVOICE':'INVOICE')+'</b></td><td style="text-align:right"><i>'+(isGST?'Original Copy':'')+'</i></td></tr></table>'
+$('invView').innerHTML='<div class="inv"><table><tr><td>'+(isGST?'<b>GSTIN : '+esc(cb.gst||'')+'</b>':'')+'</td><td style="text-align:center"><b style="font-size:15px">'+(b.type==='PURCHASE'?'PURCHASE ENTRY':(isGST?'TAX INVOICE':'INVOICE'))+'</b></td><td style="text-align:right"><i>'+((isGST&&b.type!=='PURCHASE')?'Original Copy':'')+'</i></td></tr></table>'
 +'<div class="head" style="display:flex;align-items:center;gap:10px"><div style="width:80px">'+((b.bizLogo||cb.logo)?'<img src="'+(b.bizLogo||cb.logo)+'">':'')+'</div><div style="flex:1;text-align:center"><h1>'+esc(cb.name)+'</h1><p>'+esc(cb.addr)+'</p><p><b>Mobile No : '+esc(cb.phone)+'</b>'+(cb.email?' email : '+esc(cb.email):'')+'</p></div><div style="width:80px"></div></div>'
 +'<table><tr><td style="width:50%"><b><i>Party Details :</i></b><br><b>'+esc(b.party)+'</b><br>'+esc(b.addr)+'<br>Party E-Mail ID : '+esc(b.pemail||'')+'<br>Party Mobile No : '+esc(b.phone)+(b.pgst?'<br>GSTIN : <b>'+esc(b.pgst)+'</b>':'')+'</td>'
 +'<td><b>Invoice No.</b> : '+esc(b.no)+'<br><b>Dated</b> : '+b.date+'<br><b>Place of Supply</b> : Maharashtra (27)<br><b>Delivery by</b> : '+esc(b.deliveryBy||'')+'<br><b>Delivery At</b> : '+esc(b.deliveryAt||'')+(b.vBill?'<br><b>Vendor Bill No.</b> : '+esc(b.vBill):'')+'</td></tr></table>'
