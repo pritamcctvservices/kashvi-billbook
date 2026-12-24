@@ -823,9 +823,55 @@ if(window.AndroidFolder&&AndroidFolder.saveFileIn){AndroidFolder.saveFileIn('Bac
 if(window.AndroidFolder&&AndroidFolder.saveFile){AndroidFolder.saveFile(fn,await blobB64(blob));return}
 var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}
 
-function driveBackup(){if(!window.AndroidFolder||!AndroidFolder.driveBackup)return alert('Drive backup sirf APK me chalega');
+
+function webDrive(mode){
+ var st=$('driveStatus'); if(st)st.innerText='Google permission khul raha hai...';
+ function run(){
+  try{
+   var tc=google.accounts.oauth2.initTokenClient({
+    client_id:'648742996569-oabmc6a18dhdohputdob3qvvs3j4b9rc.apps.googleusercontent.com',
+    scope:'https://www.googleapis.com/auth/drive.file',
+    callback:function(resp){
+     if(!resp||!resp.access_token){if(st)st.innerText='Drive permission nahi mili';return;}
+     var token=resp.access_token;
+     var q=encodeURIComponent("name='KASHVI_BACKUP.json' and trashed=false");
+     fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc',{headers:{Authorization:'Bearer '+token}})
+     .then(function(r){return r.json();})
+     .then(function(list){
+      var fid=(list.files&&list.files.length)?list.files[0].id:null;
+      if(mode==='backup'){
+       if(st)st.innerText='Drive par backup ja raha hai...';
+       var boundary='kashvi_boundary_12345';
+       var meta=JSON.stringify({name:'KASHVI_BACKUP.json',mimeType:'application/json'});
+       var body='--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+meta+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(DB,null,2)+'\r\n--'+boundary+'--';
+       var url=fid?('https://www.googleapis.com/upload/drive/v3/files/'+fid+'?uploadType=multipart'):'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+       return fetch(url,{method:fid?'PATCH':'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'multipart/related; boundary='+boundary},body:body})
+       .then(function(r){if(!r.ok)throw new Error('Drive error '+r.status); if(st)st.innerText='Google Drive backup ho gaya'; alert('Google Drive backup ho gaya');});
+      }else{
+       if(!fid){if(st)st.innerText='Drive me backup nahi mila';alert('Drive me backup nahi mila');return;}
+       if(st)st.innerText='Drive se backup aa raha hai...';
+       return fetch('https://www.googleapis.com/drive/v3/files/'+fid+'?alt=media',{headers:{Authorization:'Bearer '+token}})
+       .then(function(r){if(!r.ok)throw new Error('Drive error '+r.status);return r.text();})
+       .then(function(txt){window.onDriveRestore(txt);});
+      }
+     })
+     .catch(function(e){if(st)st.innerText='Drive fail: '+e.message;alert('Drive fail: '+e.message);});
+    },
+    error_callback:function(e){if(st)st.innerText='Drive permission band ho gaya';}
+   });
+   tc.requestAccessToken({prompt:''});
+  }catch(e){if(st)st.innerText='Drive fail: '+e.message;}
+ }
+ if(window.google&&google.accounts&&google.accounts.oauth2){run();}
+ else{
+  var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=run;
+  sc.onerror=function(){if(st)st.innerText='Net check karo, Google load nahi hua';};
+  document.head.appendChild(sc);
+ }
+}
+function driveBackup(){if(!window.AndroidFolder||!AndroidFolder.driveBackup)return webDrive('backup');
 $('driveStatus').innerText='Drive par backup ja raha hai...';AndroidFolder.driveBackup(JSON.stringify(DB,null,2))}
-function driveRestore(){if(!window.AndroidFolder||!AndroidFolder.driveRestore)return alert('Drive restore sirf APK me chalega');
+function driveRestore(){if(!window.AndroidFolder||!AndroidFolder.driveRestore){if(!confirm('Drive wala backup ayega, abhi ka data badal jayega. Pakka?'))return;return webDrive('restore');}
 if(!confirm('Drive wala backup ayega, abhi ka data badal jayega. Pakka?'))return;
 $('driveStatus').innerText='Drive se backup aa raha hai...';AndroidFolder.driveRestore()}
 window.onDriveMsg=function(m){var e=$('driveStatus');if(e)e.innerText=m};
