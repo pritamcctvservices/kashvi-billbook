@@ -40,7 +40,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <div class="hisabBox">Aaj Udhari<br><b id="dUdh" style="color:red">Rs 0</b></div></div><br>
 <button class="b" onclick="show('serial')">BARCODE SCAN - SERIAL SEARCH</button><br><br>
 <button class="b" onclick="show('hisab')">FULL HISAB / STATEMENT DEKHO</button><p class="small" id="curBizInfo"></p></div>
-<div class="card"><h3 style="margin:0">Save Folder Setting</h3><p class="small" id="folderInfo"></p><div class="row"><button class="b sm" onclick="chooseFolder()">FOLDER CHUNNO</button><button class="r sm" onclick="clearFolder()">DOWNLOAD FOLDER</button></div></div><div class="card"><button class="b" onclick="show('sale')">+ NEW SALE INVOICE</button><br><br>
+<div class="card"><h3 style="margin:0">Save Folder Setting</h3><p class="small">Ek main folder chunno. Uske andar <b>har business ka alag folder</b> apne aap banega, aur uske andar Sale, Purchase, Receipt alag. Backup ke liye alag Backup folder banega.</p><p class="small" id="folderInfo"></p><div class="row"><button class="b sm" onclick="chooseFolder()">FOLDER CHUNNO</button><button class="r sm" onclick="clearFolder()">DOWNLOAD FOLDER</button></div></div><div class="card"><button class="b" onclick="show('sale')">+ NEW SALE INVOICE</button><br><br>
 <button class="o" onclick="show('pur')">+ NEW PURCHASE INVOICE</button><br><br>
 <button class="g" onclick="show('list')">SEARCH INVOICE</button><br><br>
 </div>
@@ -643,7 +643,7 @@ function makeReceiptPDF(r){var cb=DB.biz[r.biz]||curB();
  }
  return doc}
 function downloadReceipt(i){ensureReceipts();var r=DB.receipts[i];if(!r)return;
- loadPdfLib(async function(){try{await savePdfDoc(makeReceiptPDF(r),r.no+'-'+r.party+'.pdf')}catch(e){alert('PDF error: '+e.message)}})}
+ loadPdfLib(async function(){try{await savePdfDoc(makeReceiptPDF(r),(r.bizName||curB().name)+'-'+r.no+'-'+r.party+'.pdf',(r.bizName||curB().name)+'/Receipt')}catch(e){alert('PDF error: '+e.message)}})}
 function shareReceipt(i){ensureReceipts();var r=DB.receipts[i];if(!r)return;
  loadPdfLib(async function(){try{
   var blob=makeReceiptPDF(r).output('blob'),fn=safeName(r.no+'-'+r.party+'.pdf');
@@ -705,13 +705,14 @@ function getPdfOpt(){return{margin:[10,10,10,10],filename:curBill.no+'-'+curBill
 
 function safeName(n){return String(n).replace(/[\\/:*?"<>|]/g,'-')}
 async function blobB64(b){return await new Promise(function(r){var f=new FileReader();f.onload=function(){r(f.result.split(',')[1])};f.readAsDataURL(b)})}
-async function savePdfDoc(doc,fn){fn=safeName(fn);var blob=doc.output('blob');
+async function savePdfDoc(doc,fn,sub){fn=safeName(fn);var blob=doc.output('blob');
+if(window.AndroidFolder&&AndroidFolder.saveFileIn){AndroidFolder.saveFileIn(sub||'',fn,await blobB64(blob));return}
 if(window.AndroidFolder&&AndroidFolder.saveFile){AndroidFolder.saveFile(fn,await blobB64(blob));return}
 var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}
 window.onFolderChosen=function(n){localStorage.setItem('FOLDER_NAME',n);alert('Folder set: '+n)};
 function chooseFolder(){if(window.AndroidFolder)AndroidFolder.chooseFolder();else alert('Folder sirf APK me chalega')}
 function clearFolder(){localStorage.removeItem('FOLDER_NAME');if(window.AndroidFolder)AndroidFolder.clearFolder();alert('Ab Download folder me save hoga')}
-function downloadPDF(){if(!curBill)return alert('Pehle koi Invoice kholo');loadPdfLib(async function(){try{await savePdfDoc(await makeInvoicePDF(),curBill.no+'-'+curBill.party+'.pdf')}catch(e){alert('PDF error: '+e.message)}})}
+function downloadPDF(){if(!curBill)return alert('Pehle koi Invoice kholo');loadPdfLib(async function(){try{await savePdfDoc(await makeInvoicePDF(),(curBill.bizName||curB().name)+'-'+curBill.no+'-'+curBill.party+'.pdf',(curBill.bizName||curB().name)+'/'+(curBill.type==='SALE'?'Sale':'Purchase'))}catch(e){alert('PDF error: '+e.message)}})}
 async function makePdfBlob(){return (await makeInvoicePDF()).output('blob')}
 function sharePDFWhatsApp(){if(!curBill)return;loadPdfLib(async function(){try{
 var blob=await makePdfBlob(),fn=safeName(curBill.no+'-'+curBill.party+'.pdf');
@@ -799,6 +800,7 @@ curS=aiItems(j.items);renderCur('SALE');$('scanStatusS').innerText='AI Scan Ho G
 catch(err){$('scanStatusS').innerText='AI Scan Fail: '+err.message}}
 async function exportData(){var blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
 var fn='KASHVI_BACKUP_'+Date.now()+'.json';
+if(window.AndroidFolder&&AndroidFolder.saveFileIn){AndroidFolder.saveFileIn('Backup',fn,await blobB64(blob));return}
 if(window.AndroidFolder&&AndroidFolder.saveFile){AndroidFolder.saveFile(fn,await blobB64(blob));return}
 var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}
 
@@ -849,7 +851,7 @@ arr.forEach(function(b){if(y>280){doc.addPage();y=12;row(ch,1)}
 row([b.date,b.no,b.type,doc.splitTextToSize(b.party,58)[0],'Rs '+b.grand])});
 y+=4;doc.setFont('helvetica','bold');doc.setFontSize(11);
 doc.text('Total Sale Rs '+sT+'   |   Total Purchase Rs '+pT+'   |   Profit Rs '+(sT-pT),10,y);
-savePdfDoc(doc,'Statement.pdf')})}
+savePdfDoc(doc,curB().name+'-Statement.pdf',curB().name+'/Statement')})}
 function stopBarcodeScan(){if(barcodeTimer)clearInterval(barcodeTimer);barcodeTimer=null;
 if(barcodeStream){barcodeStream.getTracks().forEach(function(t){t.stop()});barcodeStream=null}
 $('scanBox').classList.add('hidden');$('reader').classList.add('hidden');$('barcodeMsg').innerText='';
@@ -979,7 +981,7 @@ function row(v,bold){var x=10;doc.setFont('helvetica',bold?'bold':'normal');doc.
 v.forEach(function(t,k){doc.rect(x,y,cw[k],6.5);doc.text(String(t),x+2,y+4.5);x+=cw[k]});y+=6.5}
 row(ch,1);arr.forEach(function(b){if(y>190){doc.addPage();y=12;row(ch,1)}
 row([b.date,b.no,b.type,doc.splitTextToSize(b.party,48)[0],b.pgst||'-',(b.sub||0).toFixed(2),((b.cgst||0)+(b.sgst||0)).toFixed(2),b.grand])});
-savePdfDoc(doc,'GST_Report.pdf')})}
+savePdfDoc(doc,curB().name+'-GST_Report.pdf',curB().name+'/GST Report')})}
 function addExpense(){var amt=+$('exAmt').value||0;if(!amt)return alert('Amount daalo');
 if(!Array.isArray(DB.expenses))DB.expenses=[];
 DB.expenses.unshift({biz:DB.curBiz,date:$('exDate').value||todayStr(),cat:$('exCat').value,amt:amt,note:$('exNote').value});
