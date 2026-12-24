@@ -32,8 +32,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <button onclick="show('sale')" id="m-sale">SALE</button><button onclick="show('pur')" id="m-pur">PURCHASE</button>
 <button onclick="show('party')" id="m-party">Party</button><button onclick="show('item')" id="m-item">Item</button>
 <button onclick="show('list')" id="m-list">Invoices</button><button onclick="show('khata')" id="m-khata">Khata</button><button onclick="show('receipt')" id="m-receipt">Receipt</button>
-<button onclick="show('hisab')" id="m-hisab">Hisab</button><button onclick="show('serial')" id="m-serial">Serial</button><button onclick="show('quote')" id="m-quote">Quotation</button><button onclick="show('service')" id="m-service">Service/AMC</button><button onclick="show('gst')" id="m-gst">GST Report</button><button onclick="show('exp')" id="m-exp">Kharcha</button><button onclick="show('label')" id="m-label">Label Print</button><button onclick="show('setting')" id="m-setting">Setting</button></div>
-<div id="p-home"><div class="card"><h3 style="margin:0">Aaj Ka Hisab - <span id="todayDate"></span></h3><br>
+<button onclick="show('hisab')" id="m-hisab">Hisab</button><button onclick="show('serial')" id="m-serial">Serial</button><button onclick="show('quote')" id="m-quote">Quotation</button><button onclick="show('service')" id="m-service">Service/AMC</button><button onclick="show('gst')" id="m-gst">GST Report</button><button onclick="show('exp')" id="m-exp">Kharcha</button><button onclick="show('label')" id="m-label">Label Print</button><button onclick="show('job')" id="m-job">Job Card</button><button onclick="show('return')" id="m-return">Return</button><button onclick="show('setting')" id="m-setting">Setting</button></div>
+<div id="p-home"><div id="homeAlerts"></div><div class="card"><h3 style="margin:0">Aaj Ka Hisab - <span id="todayDate"></span></h3><br>
 <div class="row"><div class="hisabBox">Aaj Sale<br><b id="dSale">Rs 0</b><br><span class="small" id="dSaleCnt">0 bills</span></div>
 <div class="hisabBox">Aaj Purchase<br><b id="dPur">Rs 0</b><br><span class="small" id="dPurCnt">0 bills</span></div></div><br>
 <div class="row"><div class="hisabBox">Aaj Cash/UPI<br><b id="dCash" style="color:green">Rs 0</b></div>
@@ -80,6 +80,25 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <div class="row"><input id="labelName" placeholder="Item Name (label par)"><input id="labelCopies" type="number" value="1" placeholder="Kitne Label"></div>
 <button class="b" onclick="printLabels()">LABEL BANAO / PRINT KARO</button>
 <div id="labelArea" style="margin-top:10px"></div></div></div>
+<div id="p-job" class="hidden"><div class="card"><h3>Site Job Card</h3>
+<input id="jbParty" placeholder="Customer Name"><input id="jbPhone" placeholder="Mobile">
+<div class="row"><input id="jbDate" type="date"><input id="jbAmt" type="number" placeholder="Amount Rs"></div>
+<textarea id="jbWork" placeholder="Kya kaam kiya" rows="2"></textarea>
+<textarea id="jbMaterial" placeholder="Material kitna laga" rows="2"></textarea>
+<label>Site Photo</label><input type="file" accept="image/*" onchange="jobPhoto(event)">
+<img id="jbPhotoPrev" style="width:100%;border-radius:8px" class="hidden">
+<label>Customer Sign (ungli se karo)</label>
+<canvas id="jbSign" width="600" height="220" style="width:100%;height:140px;border:2px solid #999;border-radius:8px;background:#fff;touch-action:none"></canvas>
+<button class="y sm" onclick="jobSignClear()">SIGN SAAF KARO</button><br><br>
+<button class="g" onclick="saveJob()">JOB CARD SAVE KARO</button><hr><div id="jobList"></div></div></div>
+<div id="p-return" class="hidden"><div class="card"><h3>Sales Return / Credit Note</h3>
+<select id="rtType"><option value="SALE RETURN">Customer ne wapas kiya (Sale Return)</option><option value="PURCHASE RETURN">Vendor ko wapas kiya (Purchase Return)</option></select>
+<input id="rtParty" placeholder="Party Name"><input id="rtBill" placeholder="Purana Bill No.">
+<input id="rtItem" placeholder="Item Name" list="itemList">
+<div class="row"><input id="rtQty" type="number" value="1" placeholder="Qty"><input id="rtRate" type="number" placeholder="Rate Rs"></div>
+<div class="row"><input id="rtGst" type="number" value="18" placeholder="GST %"><input id="rtDate" type="date"></div>
+<input id="rtSerial" placeholder="Serial (hai to)"><input id="rtReason" placeholder="Wapas kyu kiya">
+<button class="g" onclick="saveReturn()">RETURN SAVE KARO</button><hr><div id="returnList"></div></div></div>
 <div id="p-setting" class="hidden"><div class="card"><h3 style="margin:0">Setting</h3><p class="small">Backup aur Reset yaha rakha hai, taaki Home page se galti se dab na jaye.</p></div><div class="card"><h3 style="margin:0">Login PIN</h3><p class="small" id="pinStatus"></p>
 <input id="pinCur" type="password" inputmode="numeric" maxlength="4" placeholder="Purana PIN" style="display:none"><br>
 <input id="pinSet1" type="password" inputmode="numeric" maxlength="4" placeholder="Naya PIN (4 number)"><br><br>
@@ -172,11 +191,11 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <input id="ptEmail" placeholder="Email"><textarea id="ptAddr" placeholder="Address"></textarea>
 <button class="g" onclick="addParty()" id="partySaveBtn">Save Party</button>
 <button class="y hidden" id="partyCancelBtn" onclick="cancelPartyEdit()">CANCEL EDIT</button><hr>
-<input id="partySearch" onkeyup="render()" placeholder="Party Search"><div id="partyList"></div></div></div>
+<input id="partySearch" onkeyup="render()" placeholder="Party Search"><div id="partyList"></div><div id="partyHistory"></div></div></div>
 <div id="p-item" class="hidden"><div class="card"><h3>Item Create / Edit</h3>
 <input id="mName" placeholder="Item Name"><div class="row"><input id="mRate" type="number" placeholder="Rate"><input id="mMrp" type="number" placeholder="MRP"></div>
 <div class="row"><input id="mHsn" placeholder="HSN"><input id="mStock" type="number" placeholder="Stock Qty"></div>
-<button class="g" onclick="saveItem()">SAVE ITEM</button><div id="masterList"></div></div></div>
+<button class="g" onclick="saveItem()">SAVE ITEM</button><div id="masterList"></div><hr><h3>Item-wise Profit Report</h3><div id="profitList"></div></div></div>
 <div id="p-list" class="hidden"><div class="card"><h3>Search Invoice</h3>
 <input id="search" onkeyup="renderList()" placeholder="Invoice No / Party / Mobile / GST se search karo">
 <div class="row"><input id="searchDate" type="date" onchange="renderList()">
@@ -399,7 +418,7 @@ $('pVendorName').value=p.name||'';$('pVendorPhone').value=p.phone||'';$('pVendor
 function fillItemMaster(mode){var isS=mode==='SALE',name=$(isS?'sItem':'pItem').value;
 var it=DB.item.find(function(x){return x.biz==DB.curBiz&&x.name===name});if(!it)return;
 $(isS?'sPrice':'pPrice').value=it.rate||'';$(isS?'sHsn':'pHsn').value=it.hsn||''}
-function show(p){['home','biz','sale','pur','party','item','list','khata','view','hisab','serial','setting','receipt','quote','service','gst','exp','label'].forEach(function(x){$('p-'+x).classList.add('hidden')});
+function show(p){['home','biz','sale','pur','party','item','list','khata','view','hisab','serial','setting','receipt','quote','service','gst','exp','label','job','return'].forEach(function(x){$('p-'+x).classList.add('hidden')});
 $('p-'+p).classList.remove('hidden');document.querySelectorAll('.menu button').forEach(function(b){b.classList.remove('ac')});
 if($('m-'+p))$('m-'+p).classList.add('ac');
 if(p==='sale'){if(editBillIdx<0&&!$('sTerms').value)$('sTerms').value=curB().terms||defaultTerms;if(editBillIdx<0){$('sDate').value=todayStr();$('sNo').value=nextSaleNo($('sDate').value)}genSerial('SALE')}
@@ -419,7 +438,7 @@ var cnt=function(k){return (DB[k]||[]).filter(function(x){return x.biz==i}).leng
 var msg=b.name+' delete karne se is business ka ye data mit jayega:\nInvoice: '+cnt('bills')+'\nParty: '+cnt('party')+'\nItem: '+cnt('item')+'\nQuotation: '+cnt('quotes')+'\nReceipt: '+cnt('receipts')+'\n\nDusre business ka data safe rahega.\nPehle backup download kar liya hai?';
 if(!confirm(msg))return;
 if(!confirm('Pakka delete karein? Ye wapas nahi ayega.'))return;
-['bills','trashBills','party','item','quotes','receipts','services','expenses','archive'].forEach(function(k){
+['bills','trashBills','party','item','quotes','receipts','services','expenses','archive','jobs','returns'].forEach(function(k){
  DB[k]=(DB[k]||[]).filter(function(x){return x.biz!=i});
  DB[k].forEach(function(x){if(x.biz>i)x.biz--});
 });
@@ -937,7 +956,7 @@ $('quoteList').innerHTML=DB.quotes.filter(function(q){if(q.biz!=DB.curBiz)return
 var hay=[q.no||'',q.party||'',q.phone||'',q.date||'',q.valid||'',String(q.total||''),q.note||''].join(' ').toLowerCase();
 var itemHay=(q.items||[]).map(function(x){return x.name||''}).join(' ').toLowerCase();
 return hay.indexOf(sq)>=0||itemHay.indexOf(sq)>=0}).map(function(q){
-var i=DB.quotes.indexOf(q);return '<div class="it"><b>'+esc(q.no||'Quotation')+' - '+esc(q.party)+'</b> - Rs '+q.total+'<br><span class="small">'+q.date+(q.valid?' | Valid '+q.valid:'')+'</span><br><div class="row" style="margin-top:6px"><button class="g sm" onclick="quoteToSale('+i+')">SALE BANAO</button><button class="b sm" onclick="quoteWhatsApp('+i+')">WHATSAPP</button><button class="r sm" onclick="if(confirm(\'Delete?\')){DB.quotes.splice('+i+',1);save();renderQuotes()}">DELETE</button></div></div>'}).join('')||'Koi Quotation Nahi Mila'}
+var i=DB.quotes.indexOf(q);return '<div class="it"><b>'+esc(q.no||'Quotation')+' - '+esc(q.party)+'</b> - Rs '+q.total+'<br><span class="small">'+q.date+(q.valid?' | Valid '+q.valid:'')+'</span><br><div class="row" style="margin-top:6px"><button class="g sm" onclick="quoteToSale('+i+')">SALE BANAO</button><button class="y sm" onclick="quoteFollowup('+i+')">FOLLOW-UP</button><button class="b sm" onclick="quoteDone('+i+')">'+(q.status==='Done'?'PENDING KARO':'DONE')+'</button><button class="b sm" onclick="quoteWhatsApp('+i+')">WHATSAPP</button><button class="r sm" onclick="if(confirm(\'Delete?\')){DB.quotes.splice('+i+',1);save();renderQuotes()}">DELETE</button></div></div>'}).join('')||'Koi Quotation Nahi Mila'}
 function quoteToSale(i){var q=DB.quotes[i];show('sale');
 $('sCustName').value=q.party;$('sCustPhone').value=q.phone||'';
 curS=q.items.map(function(x){return{name:x.name,serial:'',hsn:'',qty:x.qty,price:x.rate,disc:0,discAmt:0,unit:'Pcs',total:x.qty*x.rate}});
@@ -1005,11 +1024,123 @@ var out=[];DB.bills.forEach(function(b){
 if(b.biz==DB.curBiz&&b.type==='PURCHASE')(b.items||[]).forEach(function(it){
 String(it.serial||'').split(',').forEach(function(x){x=x.trim();if(x&&!sold[normKey(x)])out.push({serial:x,item:it.name})})})});
 return out}
+
+function nfDays(d){if(!d)return 9999;return Math.ceil((new Date(d)-new Date(todayStr()))/864e5)}
+function nfWa(phone,text){var ph=String(phone||'').replace(/\D/g,'').slice(-10);
+if(ph.length<10)return alert('Mobile number nahi hai / galat hai');
+window.open('https://wa.me/91'+ph+'?text='+encodeURIComponent(text))}
+function nfGuard(){if(!Array.isArray(DB.jobs))DB.jobs=[];if(!Array.isArray(DB.returns))DB.returns=[];if(!Array.isArray(DB.quotes))DB.quotes=[];if(!Array.isArray(DB.services))DB.services=[];if(!Array.isArray(DB.receipts))DB.receipts=[]}
+function renderHomeAlerts(){nfGuard();var out=[];
+(DB.bills||[]).filter(function(b){return b.biz==DB.curBiz&&b.pay==='Cheque'&&b.chequeDate}).forEach(function(b){
+var d=nfDays(b.chequeDate);if(d<=3)out.push({d:d,html:'<b>Cheque '+(d<0?Math.abs(d)+' din pehle ka tha':d===0?'AAJ hai':d+' din me hai')+'</b> - '+esc(b.party)+' | Cheque '+esc(b.chequeNo||'-')+' | '+b.chequeDate+' | Rs '+b.grand+' ('+b.type+' '+esc(b.no)+')'})});
+(DB.receipts||[]).filter(function(r){return r.biz==DB.curBiz&&r.mode==='Cheque'&&r.chequeDate}).forEach(function(r){
+var d=nfDays(r.chequeDate);if(d<=3)out.push({d:d,html:'<b>Receipt Cheque '+(d<0?Math.abs(d)+' din pehle ka tha':d===0?'AAJ hai':d+' din me hai')+'</b> - '+esc(r.party)+' | Cheque '+esc(r.chequeNo||'-')+' | '+r.chequeDate+' | Rs '+r.amt})});
+DB.services.filter(function(x){return x.biz==DB.curBiz&&x.next&&x.status!=='Done'&&(x.type==='AMC'||x.type==='Warranty')}).forEach(function(x){
+var d=nfDays(x.next);if(d<=15){var i=DB.services.indexOf(x);
+out.push({d:d,html:'<b>'+esc(x.type)+' '+(d<0?Math.abs(d)+' din pehle khatm ho gaya':d+' din me khatm hoga')+'</b> - '+esc(x.party)+' | '+x.next+' <button class="g sm" style="background:#25D366" onclick="serviceWhatsApp('+i+')">WHATSAPP KARO</button>'})}});
+DB.quotes.filter(function(q){return q.biz==DB.curBiz&&q.status!=='Done'}).forEach(function(q){
+var age=-nfDays(q.date);if(age>=3){var i=DB.quotes.indexOf(q);
+out.push({d:0,html:'<b>Quotation Follow-up</b> - '+esc(q.party)+' | '+esc(q.no||'')+' | Rs '+q.total+' | '+age+' din purana <button class="y sm" onclick="quoteFollowup('+i+')">WHATSAPP KARO</button>'})}});
+out.sort(function(a,b){return a.d-b.d});
+$('homeAlerts').innerHTML=out.length?'<div class="card" style="border:2px solid #dc2626"><h3 style="margin:0;color:#dc2626">Dhyan Do - Alert</h3>'+out.map(function(o){return'<div class="it">'+o.html+'</div>'}).join('')+'</div>':''}
+function serviceWhatsApp(i){var x=DB.services[i];if(!x)return;
+var t='Namaste '+x.party+' ji,\n'+curB().name+' se bol rahe hai.\nAapki '+x.type+' ki date '+x.next+' hai'+(nfDays(x.next)<0?' (khatm ho gayi hai)':' (khatm hone wali hai)')+'.\nRenew / service karwana hai to bataiye, hum aa jayenge.\nDhanyavaad.';
+nfWa(x.phone,t)}
+function quoteFollowup(i){var q=DB.quotes[i];if(!q)return;
+q.lastFollow=todayStr();save();
+nfWa(q.phone,'Namaste '+q.party+' ji,\n'+curB().name+' se bol rahe hai.\nAapko Quotation '+(q.no||'')+' bheja tha, Total Rs '+q.total+(q.valid?'\nValid: '+q.valid:'')+'.\nSir, quotation dekha kya? Kuch kam-zyada karna hai to bataiye.\nDhanyavaad.')}
+function quoteDone(i){var q=DB.quotes[i];if(!q)return;q.status=q.status==='Done'?'Pending':'Done';save();renderQuotes()}
+function partyHistory(i){var p=DB.party[i];if(!p)return;nfGuard();
+var bills=(DB.bills||[]).filter(function(b){return b.biz==DB.curBiz&&b.party===p.name});
+var sale=bills.filter(function(b){return b.type==='SALE'}),pur=bills.filter(function(b){return b.type==='PURCHASE'});
+var udh=sale.filter(function(b){return b.pay==='Udhari'}).reduce(function(a,b){return a+b.grand},0);
+var paid=DB.receipts.filter(function(r){return r.biz==DB.curBiz&&r.type==='CUSTOMER'&&String(r.party).toLowerCase()===String(p.name).toLowerCase()}).reduce(function(a,r){return a+(+r.amt||0)},0);
+var sv=DB.services.filter(function(x){return x.biz==DB.curBiz&&x.party===p.name});
+var lastSv=sv.length?sv[0].type+' - '+sv[0].date+(sv[0].next?' | Khatm: '+sv[0].next:''):'Koi service nahi';
+var jobs=DB.jobs.filter(function(x){return x.biz==DB.curBiz&&x.party===p.name});
+$('partyHistory').innerHTML='<div class="card" style="border:2px solid #1d4ed8"><h3 style="margin:0">'+esc(p.name)+' - History</h3><p class="small">'
++'Kul Sale: <b>Rs '+sale.reduce(function(a,b){return a+b.grand},0)+'</b> ('+sale.length+' bill)<br>'
++'Kul Purchase: <b>Rs '+pur.reduce(function(a,b){return a+b.grand},0)+'</b> ('+pur.length+' bill)<br>'
++'Udhari Bacha: <b style="color:red">Rs '+(udh-paid)+'</b><br>'
++'Last Service: '+esc(lastSv)+'<br>Job Card: '+jobs.length+'</p>'
++(p.phone?'<button class="g sm" style="background:#25D366" onclick="nfWa(\''+esc(p.phone)+'\',\'Namaste '+esc(p.name)+' ji, \'+curB().name+\' se bol rahe hai.\')">WHATSAPP KARO</button>':'')
++'</div>';$('partyHistory').scrollIntoView()}
+function renderProfit(){if(!$('profitList'))return;var map={};
+(DB.bills||[]).filter(function(b){return b.biz==DB.curBiz}).forEach(function(b){(b.items||[]).forEach(function(it){
+var k=String(it.name||'').trim();if(!k)return;if(!map[k])map[k]={name:k,pQty:0,pAmt:0,sQty:0,sAmt:0};
+var q=+it.qty||0,amt=(it.total!==undefined?+it.total:q*(+it.price||0));
+if(b.type==='PURCHASE'){map[k].pQty+=q;map[k].pAmt+=amt}else{map[k].sQty+=q;map[k].sAmt+=amt}})});
+var rows=Object.keys(map).map(function(k){var x=map[k];x.avg=x.pQty?x.pAmt/x.pQty:0;x.profit=x.sAmt-x.avg*x.sQty;return x})
+.filter(function(x){return x.sQty>0}).sort(function(a,b){return b.profit-a.profit});
+$('profitList').innerHTML=rows.length?'<table class="tbl"><tr><th>Item</th><th>Bika</th><th>Sale Rs</th><th>Avg Kharid</th><th>Profit Rs</th></tr>'
++rows.map(function(x){return'<tr><td>'+esc(x.name)+'</td><td>'+x.sQty+'</td><td>'+Math.round(x.sAmt)+'</td><td>'+(x.avg?Math.round(x.avg):'-')+'</td><td><b style="color:'+(x.profit>=0?'green':'red')+'">'+Math.round(x.profit)+'</b></td></tr>'}).join('')+'</table>'
++'<p class="small">Profit = Sale - (avg kharid rate x bika qty). Jiska purchase bill nahi hai, uska avg kharid khali dikhega.</p>':'Abhi sale nahi hai'}
+var jbPhotoData='',jbSignInit=false;
+function jobPhoto(ev){var f=ev.target.files[0];if(!f)return;var img=new Image();
+img.onload=function(){var max=800,sc=Math.min(1,max/Math.max(img.width,img.height));
+var c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+c.getContext('2d').drawImage(img,0,0,c.width,c.height);jbPhotoData=c.toDataURL('image/jpeg',0.6);
+$('jbPhotoPrev').src=jbPhotoData;$('jbPhotoPrev').classList.remove('hidden')};
+img.src=URL.createObjectURL(f)}
+function jobSignSetup(){if(jbSignInit||!$('jbSign'))return;jbSignInit=true;
+var c=$('jbSign'),x=c.getContext('2d');x.lineWidth=3;x.lineCap='round';var down=false;
+function pos(e){var r=c.getBoundingClientRect();var t=e.touches?e.touches[0]:e;
+return[(t.clientX-r.left)*c.width/r.width,(t.clientY-r.top)*c.height/r.height]}
+c.addEventListener('pointerdown',function(e){down=true;var p=pos(e);x.beginPath();x.moveTo(p[0],p[1])});
+c.addEventListener('pointermove',function(e){if(!down)return;e.preventDefault();var p=pos(e);x.lineTo(p[0],p[1]);x.stroke()});
+c.addEventListener('pointerup',function(){down=false});c.addEventListener('pointerleave',function(){down=false})}
+function jobSignClear(){var c=$('jbSign');c.getContext('2d').clearRect(0,0,c.width,c.height)}
+function saveJob(){nfGuard();if(!$('jbParty').value.trim())return alert('Customer naam daalo');
+if(!DB.cntJob)DB.cntJob=DB.jobs.length+1;
+DB.jobs.unshift({no:'JOB-'+String(DB.cntJob++).padStart(3,'0'),biz:DB.curBiz,party:$('jbParty').value.trim(),
+phone:$('jbPhone').value.trim(),date:$('jbDate').value||todayStr(),amt:+$('jbAmt').value||0,
+work:$('jbWork').value,material:$('jbMaterial').value,photo:jbPhotoData,sign:$('jbSign').toDataURL('image/png')});
+jbPhotoData='';$('jbWork').value='';$('jbMaterial').value='';$('jbPhotoPrev').classList.add('hidden');jobSignClear();
+save();renderJobs();alert('Job Card Save Ho Gaya')}
+function renderJobs(){nfGuard();if(!$('jobList'))return;
+$('jobList').innerHTML=DB.jobs.filter(function(x){return x.biz==DB.curBiz}).map(function(x){
+var i=DB.jobs.indexOf(x);
+return'<div class="it"><b>'+esc(x.no)+' - '+esc(x.party)+'</b> | '+x.date+' | Rs '+x.amt+'<br><span class="small">Kaam: '+esc(x.work||'-')+'<br>Material: '+esc(x.material||'-')+'</span>'
++(x.photo?'<br><img src="'+x.photo+'" style="width:100%;border-radius:8px;margin-top:6px">':'')
++(x.sign?'<br><span class="small">Customer Sign:</span><br><img src="'+x.sign+'" style="width:180px;border:1px solid #ccc;border-radius:8px;background:#fff">':'')
++'<br><div class="row" style="margin-top:6px"><button class="g sm" style="background:#25D366" onclick="jobWhatsApp('+i+')">WHATSAPP</button><button class="r sm" onclick="deleteJob('+i+')">DELETE</button></div></div>'}).join('')||'Koi Job Card Nahi'}
+function jobWhatsApp(i){var x=DB.jobs[i];if(!x)return;
+nfWa(x.phone,'Namaste '+x.party+' ji,\n'+curB().name+'\nJob Card '+x.no+' ('+x.date+')\nKaam: '+(x.work||'-')+'\nMaterial: '+(x.material||'-')+'\nAmount: Rs '+x.amt+'\nDhanyavaad.')}
+function deleteJob(i){if(confirm('Job Card delete?')){DB.jobs.splice(i,1);save();renderJobs()}}
+function saveReturn(){nfGuard();var party=$('rtParty').value.trim(),item=$('rtItem').value.trim();
+var qty=+$('rtQty').value||0,rate=+$('rtRate').value||0,gst=+$('rtGst').value||0;
+if(!party||!item||!qty||!rate)return alert('Party, Item, Qty aur Rate daalo');
+if(!DB.cntRet)DB.cntRet=DB.returns.length+1;
+var taxable=qty*rate,total=Math.round(taxable+taxable*gst/100);
+var r={no:'CN-'+String(DB.cntRet++).padStart(3,'0'),biz:DB.curBiz,type:$('rtType').value,party:party,
+bill:$('rtBill').value.trim(),item:item,qty:qty,rate:rate,gst:gst,taxable:taxable,total:total,
+date:$('rtDate').value||todayStr(),serial:$('rtSerial').value.trim(),reason:$('rtReason').value.trim()};
+DB.returns.unshift(r);
+var it=(DB.item||[]).find(function(x){return x.biz==DB.curBiz&&String(x.name).toLowerCase()===item.toLowerCase()});
+if(it)it.stock=(+it.stock||0)+(r.type==='SALE RETURN'?qty:-qty);
+save();renderReturns();alert('Return Save Ho Gaya: '+r.no+'\nTotal Rs '+total+(it?'\nStock badal gaya: ab '+it.stock:'\nItem master me nahi hai, stock nahi badla'))}
+function renderReturns(){nfGuard();if(!$('returnList'))return;
+var mine=DB.returns.filter(function(x){return x.biz==DB.curBiz});
+var sr=mine.filter(function(x){return x.type==='SALE RETURN'}).reduce(function(a,x){return a+x.total},0);
+var pr=mine.filter(function(x){return x.type==='PURCHASE RETURN'}).reduce(function(a,x){return a+x.total},0);
+$('returnList').innerHTML=(mine.length?'<p><b>Sale Return Kul: Rs '+sr+' | Purchase Return Kul: Rs '+pr+'</b></p>':'')
++mine.map(function(x){var i=DB.returns.indexOf(x);
+return'<div class="it"><b>'+esc(x.no)+' ['+esc(x.type)+'] '+esc(x.party)+'</b> - Rs '+x.total+'<br><span class="small">'+x.date+' | '+esc(x.item)+' '+x.qty+' x Rs '+x.rate+' | GST '+x.gst+'%'+(x.bill?' | Bill '+esc(x.bill):'')+(x.serial?' | Serial '+esc(x.serial):'')+(x.reason?' | '+esc(x.reason):'')+'</span><br><button class="r sm" style="margin-top:6px" onclick="deleteReturn('+i+')">DELETE</button></div>'}).join('')||'Koi Return Nahi'}
+function deleteReturn(i){var r=DB.returns[i];if(!r||!confirm('Return '+r.no+' delete? Stock wapas ho jayega.'))return;
+var it=(DB.item||[]).find(function(x){return x.biz==DB.curBiz&&String(x.name).toLowerCase()===String(r.item).toLowerCase()});
+if(it)it.stock=(+it.stock||0)+(r.type==='SALE RETURN'?-r.qty:r.qty);
+DB.returns.splice(i,1);save();renderReturns()}
+function renderNewFeatures(){try{nfGuard();
+if($('jbDate')&&!$('jbDate').value)$('jbDate').value=todayStr();
+if($('rtDate')&&!$('rtDate').value)$('rtDate').value=todayStr();
+jobSignSetup();renderHomeAlerts();renderProfit();renderJobs();renderReturns();
+}catch(e){console.log('newFeatures',e)}}
+
 function renderExtra(){try{
 if(!Array.isArray(DB.services))DB.services=[];if(!Array.isArray(DB.expenses))DB.expenses=[];if(!Array.isArray(DB.archive))DB.archive=[];
 var mySv=DB.services.filter(function(x){return x.biz==DB.curBiz});
 if($('serviceList'))$('serviceList').innerHTML=mySv.map(function(x){var i=DB.services.indexOf(x);
-return'<div class="it"><span class="badge" style="background:'+(x.status==='Done'?'#16a34a':'#dc2626')+'">'+esc(x.type)+' - '+esc(x.status)+'</span><br><b>'+esc(x.party)+'</b> '+esc(x.phone||'')+'<br><span class="small">'+x.date+(x.next?' | Agli/Khatm: '+x.next:'')+' | Rs '+x.amt+'<br>'+esc(x.problem||'')+'</span><br><div class="row" style="margin-top:6px"><button class="g sm" onclick="serviceDone('+i+')">DONE</button><button class="r sm" onclick="deleteService('+i+')">DELETE</button></div></div>'}).join('')||'Koi Record Nahi';
+return'<div class="it"><span class="badge" style="background:'+(x.status==='Done'?'#16a34a':'#dc2626')+'">'+esc(x.type)+' - '+esc(x.status)+'</span><br><b>'+esc(x.party)+'</b> '+esc(x.phone||'')+'<br><span class="small">'+x.date+(x.next?' | Agli/Khatm: '+x.next:'')+' | Rs '+x.amt+'<br>'+esc(x.problem||'')+'</span><br><div class="row" style="margin-top:6px"><button class="g sm" style="background:#25D366" onclick="serviceWhatsApp('+i+')">WHATSAPP</button><button class="g sm" onclick="serviceDone('+i+')">DONE</button><button class="r sm" onclick="deleteService('+i+')">DELETE</button></div></div>'}).join('')||'Koi Record Nahi';
 var soon=mySv.filter(function(x){return x.next&&x.status!=='Done'}).sort(function(a,b){return String(a.next).localeCompare(String(b.next))});
 if($('svUpcoming'))$('svUpcoming').innerHTML=soon.map(function(x){
 var d=Math.ceil((new Date(x.next)-new Date(todayStr()))/864e5);
@@ -1020,7 +1151,7 @@ if($('expList'))$('expList').innerHTML=myExp.slice(0,50).map(function(x){
 return'<div class="it"><b>'+esc(x.cat)+'</b> - Rs '+x.amt+'<br><span class="small">'+x.date+' '+esc(x.note||'')+'</span> <button class="r sm" onclick="deleteExpense('+DB.expenses.indexOf(x)+')">DELETE</button></div>'}).join('')||'Koi Kharcha Nahi';
 var ss=stockSerialList();
 if($('labelSerialSel'))$('labelSerialSel').innerHTML='<option value="">-- Stock Serial Chunno --</option>'+ss.map(function(x){return'<option value="'+esc(x.serial)+'">'+esc(x.item)+' - '+esc(x.serial)+'</option>'}).join('');
-}catch(e){console.log('renderExtra',e)}}
+renderNewFeatures();}catch(e){console.log('renderExtra',e)}}
 function archiveOld(){var d=new Date(),fyStart=(d.getMonth()>=3?d.getFullYear():d.getFullYear()-1)+'-04-01';
 var oldB=DB.bills.filter(function(b){return b.date<fyStart});
 if(!oldB.length)return alert('Archive karne layak purana bill nahi hai. Sab bill is financial year ('+fyStart+' ke baad) ke hai.');
@@ -1074,7 +1205,7 @@ $('pParty').innerHTML='<option value="-1">-- Walk-in / Naya Vendor --</option>'+
 if(curS)$('sParty').value=curS;if(curP)$('pParty').value=curP;
 var pq=($('partySearch').value||'').toLowerCase();
 $('partyList').innerHTML=myParty.filter(function(p){return(p.name+' '+p.phone+' '+(p.gst||'')+' '+(p.email||'')).toLowerCase().includes(pq)}).map(function(p){
-var i=DB.party.indexOf(p);return'<div class="it"><b>'+esc(p.name)+'</b> ('+p.type+')<br><span class="small">'+esc(p.phone||'')+' | GST: '+esc(p.gst||'-')+' | '+esc(p.email||'')+'<br>'+esc(p.addr||'')+'</span><br><div class="row" style="margin-top:6px"><button class="y sm" onclick="editParty('+i+')">EDIT</button><button class="r sm" onclick="deleteParty('+i+')">DELETE</button></div></div>'}).join('')||'Koi Party Nahi';
+var i=DB.party.indexOf(p);return'<div class="it"><b>'+esc(p.name)+'</b> ('+p.type+')<br><span class="small">'+esc(p.phone||'')+' | GST: '+esc(p.gst||'-')+' | '+esc(p.email||'')+'<br>'+esc(p.addr||'')+'</span><br><div class="row" style="margin-top:6px"><button class="b sm" onclick="partyHistory('+i+')">HISTORY</button><button class="y sm" onclick="editParty('+i+')">EDIT</button><button class="r sm" onclick="deleteParty('+i+')">DELETE</button></div></div>'}).join('')||'Koi Party Nahi';
 var myItems=DB.item.filter(function(x){return x.biz==DB.curBiz});
 $('itemList').innerHTML=myItems.map(function(x){return'<option value="'+esc(x.name)+'">'}).join('');
 $('masterList').innerHTML=myItems.map(function(x){var i=DB.item.indexOf(x);
