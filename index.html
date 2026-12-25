@@ -26,7 +26,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 .scanbox{position:relative;border:3px solid #16a34a;border-radius:10px;overflow:hidden}.scanline{position:absolute;left:0;right:0;height:3px;background:red;top:50%}
 @media print{body{background:#fff}.topbar,.menu,.card{display:none!important}#invView{padding:0;background:#fff}.inv{width:180mm;max-width:none}}
 </style></head><body>
-<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V70</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
+<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V71</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
 <div class="menu">
 <button onclick="show('home')" id="m-home" class="ac">Home</button><button onclick="show('biz')" id="m-biz">Business</button>
 <button onclick="show('sale')" id="m-sale">SALE</button><button onclick="show('pur')" id="m-pur">PURCHASE</button>
@@ -791,7 +791,11 @@ function shareReceipt(i){ensureReceipts();var r=DB.receipts[i];if(!r)return;
   if(r.phone)setTimeout(function(){window.open('https://wa.me/91'+r.phone+'?text='+encodeURIComponent(txt))},800);
  }catch(e){alert('PDF error: '+e.message)}})}
 
-function openBill(b){if(typeof b==='number')b=DB.bills[b];curBill=b;show('view');if($('billPayStatus'))$('billPayStatus').innerHTML='<b>'+esc(b.no)+' - '+esc(b.party)+'</b> | Rs '+b.grand+' | '+esc(b.pay||'')+payBadge(b);var isGST=(b.gst>0||b.items.some(function(x){return x.gst>0})),cb=DB.biz[b.biz]||curB();
+function payDetailText(b){if(!b||!b.pay)return'';
+ var t='Payment: '+b.pay;
+ if(b.pay==='Cheque')t+=' | Cheque No.: '+(b.chequeNo||'-')+' | Cheque Date: '+(b.chequeDate||'-');
+ return t}
+function openBill(b){if(typeof b==='number')b=DB.bills[b];curBill=b;show('view');if($('billPayStatus'))$('billPayStatus').innerHTML='<b>'+esc(b.no)+' - '+esc(b.party)+'</b> | Rs '+b.grand+' | '+esc(payDetailText(b))+payBadge(b);var isGST=(b.gst>0||b.items.some(function(x){return x.gst>0})),cb=DB.biz[b.biz]||curB();
 var totalQty=b.items.reduce(function(a,x){return a+x.qty},0);
 var rows=b.items.map(function(x,i){var ga=x.total*b.gst/100;
 return'<tr><td style="text-align:center">'+(i+1)+'</td><td><b>'+esc(x.name)+'</b>'+(x.serial?'<br><span style="font-size:10px">'+esc(x.serial)+'</span>':'')+'</td><td>'+esc(x.hsn)+'</td><td style="text-align:center">'+(+x.qty).toFixed(2)+'</td><td>'+esc(x.unit)+'</td><td style="text-align:right">'+(+x.price).toFixed(2)+'</td><td style="text-align:center">'+(x.disc||0).toFixed(2)+'</td><td style="text-align:right">'+(x.discAmt||0).toFixed(2)+'</td>'+(isGST?'<td style="text-align:center">'+b.gst.toFixed(2)+'</td><td style="text-align:right">'+ga.toFixed(2)+'</td>':'')+'<td style="text-align:right">'+(x.total+ga).toFixed(2)+'</td></tr>'}).join('');
@@ -811,6 +815,7 @@ $('invView').innerHTML='<div class="inv"><div style="background:'+(DB.theme||'#1
 +'<table>'+totals+'<tr><td><b>Grand Total &nbsp; '+totalQty.toFixed(2)+' Pcs.</b></td><td style="text-align:right;width:20%"><b>Rs '+b.grand.toFixed(2)+'</b></td></tr></table>'+tax
 +'<table><tr><td><b>Rupees '+numToWords(b.grand)+' Only</b></td><td style="text-align:right"><b>CURR.BALA. '+b.grand.toFixed(2)+' Dr</b></td></tr></table>'
 +(b.note?'<table><tr><td><b>Note:</b> '+esc(b.note).replace(/\n/g,'<br>')+'</td></tr></table>':'')
++(b.pay?'<table><tr><td><b>Payment Details:</b> '+esc(b.pay)+(b.pay==='Cheque'?' &nbsp;|&nbsp; <b>Cheque No.:</b> '+esc(b.chequeNo||'-')+' &nbsp;|&nbsp; <b>Cheque Date:</b> '+esc(b.chequeDate||'-'):'')+'</td></tr></table>':'')
 +'<table>'+bank+'<tr><td style="width:50%"><b><u>Terms and Conditions</u></b><br>E. and O.E.<br><b>1. Goods once sold will not be taken back.</b><br>2. Interest @ 18% p.a. will be charged if the payment is not made within the stipulated time.<br>3. Any dispute shall be decided by MSME Council Nagpur</td>'
 +'<td><b>Receiver Signature :</b><br><br><br><b>for '+esc(cb.name)+'</b><br><br><br><b>Authorised Signatory</b></td></tr></table></div>'}
 function editBill(){if(!curBill)return;editBillIdx=DB.bills.indexOf(curBill);var b=curBill,isS=b.type==='SALE';show(isS?'sale':'pur');
@@ -1025,8 +1030,8 @@ var txt=s.status==='PAID'?'PAID ✓':s.status==='PARTIAL'?'PARTIAL - Bacha Rs '+
 return' <span class="badge" style="background:'+col+';color:#fff;padding:2px 8px;border-radius:10px;font-size:12px">'+txt+'</span>'}
 
 function renderList(){var q=($('search').value||'').toLowerCase(),dt=$('searchDate').value,ty=$('searchType').value;
-var sp=$('searchPay')?$('searchPay').value:'';var f=DB.bills.filter(function(b){return b.biz==DB.curBiz&&(!sp||billPaidInfo(b).status===sp)&&(!q||(b.no+' '+b.party+' '+b.date+' '+b.type+' '+(b.phone||'')+' '+(b.pgst||'')+' '+(b.pemail||'')+' '+(b.vBill||'')).toLowerCase().includes(q))&&(!dt||b.date===dt)&&(!ty||b.type===ty)});
-$('invList').innerHTML=f.map(function(b){return'<div class="it" onclick="openBill(DB.bills['+DB.bills.indexOf(b)+'])"><b>'+esc(b.no)+'</b> ['+b.type+'] - '+esc(b.party)+payBadge(b)+'<br><span class="small">'+b.date+' | '+b.pay+' | Rs '+b.grand+'</span></div>'}).join('')||'Koi Invoice Nahi';renderTrash()}
+var sp=$('searchPay')?$('searchPay').value:'';var f=DB.bills.filter(function(b){return b.biz==DB.curBiz&&(!sp||billPaidInfo(b).status===sp)&&(!q||(b.no+' '+b.party+' '+b.date+' '+b.type+' '+(b.pay||'')+' '+(b.chequeNo||'')+' '+(b.chequeDate||'')+' '+(b.phone||'')+' '+(b.pgst||'')+' '+(b.pemail||'')+' '+(b.vBill||'')).toLowerCase().includes(q))&&(!dt||b.date===dt)&&(!ty||b.type===ty)});
+$('invList').innerHTML=f.map(function(b){return'<div class="it" onclick="openBill(DB.bills['+DB.bills.indexOf(b)+'])"><b>'+esc(b.no)+'</b> ['+b.type+'] - '+esc(b.party)+payBadge(b)+'<br><span class="small">'+b.date+' | '+esc(payDetailText(b))+' | Rs '+b.grand+'</span></div>'}).join('')||'Koi Invoice Nahi';renderTrash()}
 function calcDay(d){var arr=DB.bills.filter(function(b){return b.biz==DB.curBiz&&b.date===d});
 var s=arr.filter(function(b){return b.type==='SALE'}),p=arr.filter(function(b){return b.type==='PURCHASE'});
 function sum(a){return a.reduce(function(x,b){return x+b.grand},0)}
