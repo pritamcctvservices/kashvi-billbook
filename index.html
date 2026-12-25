@@ -26,7 +26,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 .scanbox{position:relative;border:3px solid #16a34a;border-radius:10px;overflow:hidden}.scanline{position:absolute;left:0;right:0;height:3px;background:red;top:50%}
 @media print{body{background:#fff}.topbar,.menu,.card{display:none!important}#invView{padding:0;background:#fff}.inv{width:180mm;max-width:none}}
 </style></head><body>
-<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V64</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
+<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V67</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
 <div class="menu">
 <button onclick="show('home')" id="m-home" class="ac">Home</button><button onclick="show('biz')" id="m-biz">Business</button>
 <button onclick="show('sale')" id="m-sale">SALE</button><button onclick="show('pur')" id="m-pur">PURCHASE</button>
@@ -195,7 +195,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <div id="p-item" class="hidden"><div class="card"><h3>Item Create / Edit</h3>
 <input id="mName" placeholder="Item Name"><div class="row"><input id="mRate" type="number" placeholder="Rate"><input id="mMrp" type="number" placeholder="MRP"></div>
 <div class="row"><input id="mHsn" placeholder="HSN"><input id="mStock" type="number" placeholder="Stock Qty"></div>
-<button class="g" onclick="saveItem()">SAVE ITEM</button><div id="masterList"></div><hr><h3>Item-wise Profit Report</h3><div id="profitList"></div></div></div>
+<button class="g" onclick="saveItem()">SAVE ITEM</button><hr><h3>Item List</h3><input id="itemSearch" onkeyup="render()" placeholder="Item Naam / HSN se search karo"><div id="masterList"></div><div id="itemStatement"></div><hr><h3>Item-wise Profit Report</h3><div id="profitList"></div></div></div>
 <div id="p-list" class="hidden"><div class="card"><h3>Search Invoice</h3>
 <input id="search" onkeyup="renderList()" placeholder="Invoice No / Party / Mobile / GST se search karo">
 <div class="row"><input id="searchDate" type="date" onchange="renderList()">
@@ -228,7 +228,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <label>Serial No. / Barcode No.</label><input id="serialInput" placeholder="Jaise: 1234567890123" onkeyup="if(event.key==='Enter')searchSerial()">
 <button class="g" onclick="searchSerial()">SERIAL SEARCH KARO</button>
 <div id="serialAddBox" class="hidden" style="margin-top:8px"><p class="small" style="font-weight:bold">Is Serial ko Invoice me daalna hai?</p>
-<div class="row"><button class="y sm" onclick="addScannedToInvoice('SALE')">SALE ME ADD KARO</button>
+<div id="serialChoice"></div><div class="row"><button class="y sm" onclick="addScannedToInvoice('SALE')">SALE ME ADD KARO</button>
 <button class="o sm" onclick="addScannedToInvoice('PURCHASE')">PURCHASE ME ADD KARO</button></div></div>
 <div id="serialResult"></div></div>
 <div class="card"><h3>Last Scanned Serials</h3><div id="serialHistory"></div></div></div>
@@ -489,29 +489,34 @@ return[].map.call(box.querySelectorAll('.serial-in'),function(x){return x.value.
 function normKey(v){return String(v||'').trim().toUpperCase().replace(/\s+/g,' ')}
 function billSerials(b){var out=[];(b.items||[]).forEach(function(x){
  String(x.serial||'').split(',').forEach(function(s){s=normKey(s);if(s)out.push(s)})});return out}
-function findSerialDup(mode,sers,excludeItemIdx){
- var isS=mode==='SALE',arr=isS?curS:curP;
- for(var a=0;a<arr.length;a++){if(a===excludeItemIdx)continue;
-  var ex=String(arr[a].serial||'').split(',').map(normKey);
-  for(var j=0;j<sers.length;j++)if(ex.indexOf(normKey(sers[j]))>=0)
-   return{serial:sers[j],where:'isi invoice ke dusre item me pehle se hai'}}
- var lists=[{arr:DB.bills||[],where:mode==='SALE'?'pehle wale SALE invoice me bik chuka hai':'pehle wali PURCHASE entry me aa chuka hai'},
-            {arr:DB.trashBills||[],where:'Delete Hue Invoice me hai, pehle use WAPAS LAO ya HAMESHA KE LIYE MITAO'}];
- for(var li=0;li<lists.length;li++){var L=lists[li];
-  for(var bi=0;bi<L.arr.length;bi++){var b=L.arr[bi];
-   if(b.biz!=DB.curBiz||b.type!==mode)continue;
-   if(li===0&&bi===editBillIdx)continue;
-   var bs=billSerials(b);
-   for(var k=0;k<sers.length;k++)if(bs.indexOf(normKey(sers[k]))>=0)
-    return{serial:sers[k],where:L.where+'\nInvoice: '+b.no+' | '+b.party+' | '+b.date}}}
- return null}
+var confirmedSerialWarn={};
+function serialMatches(mode,entries,excludeItemIdx,includeCurrent){
+ var isS=mode==='SALE',arr=isS?curS:curP,out=[];
+ function check(itemName,serial,where){
+  entries.forEach(function(e){if(normKey(e.serial)!==normKey(serial))return;
+   var same=normKey(e.name)===normKey(itemName);
+   out.push({serial:e.serial,hard:same,itemName:itemName,newItem:e.name,
+    where:(same?'isi item ('+itemName+') me pehle se hai. ':'dusre item ('+itemName+') me pehle se hai. ')+where})})}
+ if(includeCurrent)arr.forEach(function(it,a){if(a===excludeItemIdx)return;
+  String(it.serial||'').split(',').forEach(function(x){if(x.trim())check(it.name,x.trim(),'Jagah: isi invoice ka Item '+(a+1))})});
+ [{arr:DB.bills||[],trash:false},{arr:DB.trashBills||[],trash:true}].forEach(function(L){
+  L.arr.forEach(function(b,bi){if(b.biz!=DB.curBiz||b.type!==mode)return;
+   if(!L.trash&&bi===editBillIdx)return;
+   (b.items||[]).forEach(function(it){String(it.serial||'').split(',').forEach(function(x){
+    if(x.trim())check(it.name,x.trim(),(L.trash?'Jagah: Delete Hua Invoice ':'Jagah: '+(mode==='SALE'?'pehle wala SALE invoice ':'pehle wali PURCHASE entry '))+b.no+' | '+b.party+' | '+b.date)})})})});
+ return out}
+function findSerialDup(mode,entries,excludeItemIdx,includeCurrent){
+ var ms=serialMatches(mode,entries,excludeItemIdx,includeCurrent);
+ return ms.find(function(m){return m.hard})||ms[0]||null}
 function doAddCur(mode,noSerial){var isS=mode==='SALE',nm=$(isS?'sItem':'pItem').value.trim(),q=+$(isS?'sQty':'pQty').value||1,
 pr=+$(isS?'sPrice':'pPrice').value||0,disc=+$(isS?'sDisc':'pDisc').value||0,sers=noSerial?[]:getSerials(mode);
 if(!nm)return alert('Item naam daalo');
 if(!noSerial&&sers.length&&sers.length!==q)return alert('Aadha Serial nahi chalega. Qty '+q+' hai, Serial '+sers.length+' bhare hai.');
-if(new Set(sers).size!==sers.length)return alert('Duplicate Serial hai');
-var sd=findSerialDup(mode,sers,editCurIdx[mode]);
-if(sd)return alert('Duplicate Serial nahi chalega: '+sd.serial+'\nYe serial '+sd.where);
+if(new Set(sers.map(normKey)).size!==sers.length)return alert('Duplicate Serial hai. Ek hi item me ek serial do baar nahi aa sakta.');
+var sd=findSerialDup(mode,sers.map(function(x){return{name:nm,serial:x}}),editCurIdx[mode],true);
+if(sd&&sd.hard)return alert('Duplicate Serial nahi chalega: '+sd.serial+'\nYe serial '+sd.where);
+if(sd&&!confirm('Dhyan do: '+sd.serial+'\nYe serial '+sd.where+'\n\nAap alag item ('+nm+') me daal rahe ho. Phir bhi add karna hai?'))return;
+if(sd)confirmedSerialWarn[mode+'|'+normKey(nm)+'|'+normKey(sd.serial)]=1;
 var o={name:nm,serial:sers.join(', '),hsn:$(isS?'sHsn':'pHsn').value,qty:q,price:pr,disc:disc,discAmt:q*pr*disc/100,unit:$(isS?'sUnit':'pUnit').value,gst:+$(isS?'sGst':'pGst').value||0,total:q*pr*(1-disc/100)};
 var wasEdit=editCurIdx[mode]>=0;if(wasEdit){(isS?curS:curP)[editCurIdx[mode]]=o;editCurIdx[mode]=-1}else(isS?curS:curP).push(o);
 savedSerials=[];$(isS?'sAddBtn':'pAddBtn').innerText='+ Item Add';renderCur(mode);genSerial(mode);
@@ -526,9 +531,27 @@ savedSerials=x.serial?x.serial.split(',').map(function(v){return v.trim()}):[];g
 $(isS?'sAddBtn':'pAddBtn').innerText='ITEM UPDATE KARO';renderCur(mode);
 $(isS?'sItem':'pItem').scrollIntoView({behavior:'smooth',block:'center'});alert('Item upar bhar gaya. Badal ke ITEM UPDATE KARO dabao.')}
 function cancelEditCur(mode){editCurIdx[mode]=-1;savedSerials=[];$(mode==='SALE'?'sAddBtn':'pAddBtn').innerText='+ Item Add';genSerial(mode);renderCur(mode)}
+var serialChoices=[];
+function chooseSerialChoice(i){var c=serialChoices[i];if(!c)return;
+ $('sItem').value=c.name;$('sPrice').value=c.price||'';$('sHsn').value=c.hsn||'';
+ show('sale');setTimeout(function(){genSerial('SALE');alert('Item chun liya: '+c.name+'\nAb Price check karke Item Add dabao')},100)}
 function addScannedToInvoice(mode){var code=$('serialInput').value.trim();if(!code)return alert('Pehle Serial scan karo ya likho');
-$(mode==='SALE'?'sQty':'pQty').value=1;savedSerials=[code];show(mode==='SALE'?'sale':'pur');
-setTimeout(function(){genSerial(mode);alert('Serial Invoice me add ho gaya - Ab Item Name aur Price bhar ke Item Add dabao')},100)}
+ $(mode==='SALE'?'sQty':'pQty').value=1;savedSerials=[code];
+ if(mode==='SALE'){
+  var cand={},soldKeys={};
+  (DB.bills||[]).forEach(function(b){if(b.biz!=DB.curBiz)return;(b.items||[]).forEach(function(it){
+   String(it.serial||'').split(',').forEach(function(x){if(normKey(x)!==normKey(code))return;
+    if(b.type==='SALE')soldKeys[normKey(it.name)]=1;
+    if(b.type==='PURCHASE')cand[normKey(it.name)]={name:it.name,price:it.price,hsn:it.hsn}})})});
+  serialChoices=Object.keys(cand).filter(function(k){return !soldKeys[k]}).map(function(k){return cand[k]});
+  if(serialChoices.length>1){
+   $('serialChoice').innerHTML='<div class="it" style="border-color:#ea580c"><b>Ye serial '+serialChoices.length+' alag item me stock me hai. Konsa wala bechna hai?</b>'+
+    serialChoices.map(function(c,i){return '<button class="b" style="margin-top:6px" onclick="chooseSerialChoice('+i+')">'+esc(c.name)+' - Rs '+(c.price||0)+'</button>'}).join('')+'</div>';
+   $('serialChoice').scrollIntoView({behavior:'smooth'});return}
+  if(serialChoices.length===1){chooseSerialChoice(0);return}
+ }
+ show(mode==='SALE'?'sale':'pur');
+ setTimeout(function(){genSerial(mode);alert('Serial Invoice me add ho gaya - Ab Item Name aur Price bhar ke Item Add dabao')},100)}
 function renderCur(mode){var isS=mode==='SALE',arr=isS?curS:curP,g=+$(isS?'sType':'pType').value;
 $(isS?'sCur':'pCur').innerHTML=arr.map(function(x,i){return'<div class="it"'+(editCurIdx[mode]===i?' style="border:2px solid #ea580c;background:#fff7ed"':'')+'><b>'+(i+1)+'. '+esc(x.name)+(editCurIdx[mode]===i?' (EDIT HO RAHA HAI)':'')+'</b><br><span class="small">Serial: '+esc(x.serial||'Bina Serial')+'<br>HSN '+esc(x.hsn)+' | '+x.qty+' '+x.unit+' x Rs '+x.price+' - Disc '+(x.disc||0)+'% = Rs '+x.total.toFixed(2)+((x.gst!==undefined?x.gst:g)?' + GST '+(x.gst!==undefined?x.gst:g)+'% Rs '+(x.total*(x.gst!==undefined?x.gst:g)/100).toFixed(2):'')+'</span><br><div class="row" style="margin-top:6px"><button class="y sm" onclick="editCur(\''+mode+'\','+i+')">EDIT ITEM</button><button class="r sm" onclick="removeCur(\''+mode+'\','+i+')">DELETE ITEM</button></div></div>'}).join('')+(editCurIdx[mode]>=0?'<button class="r" onclick="cancelEditCur(\''+mode+'\')">CANCEL EDIT</button>':'');
 var sub=arr.reduce(function(a,x){return a+x.total},0),freight=+$(isS?'sFreight':'pFreight').value||0,extra=isS?+$('sExtraDisc').value||0:0,charge=+$(isS?'sChargeAmt':'pChargeAmt').value||0;
@@ -542,10 +565,12 @@ if(dupTrash)return alert('Duplicate Invoice Number nahi chalega: '+invNo+'\nYe n
 if(!isS){var vb=$('pVendorBill').value.trim(),vn=$('pVendorName').value.trim();
  if(vb){var dupVb=(DB.bills||[]).find(function(b,i){return i!==editBillIdx&&b.biz==DB.curBiz&&b.type==='PURCHASE'&&normKey(b.party)===normKey(vn)&&normKey(b.vBill)===normKey(vb)});
   if(dupVb)return alert('Duplicate Purchase Entry nahi chalegi.\nIsi supplier ka ye bill number pehle se hai: '+vb+'\nEntry: '+dupVb.no+' | Date: '+dupVb.date)}}
-var allSers=[];arr.forEach(function(x){String(x.serial||'').split(',').forEach(function(s){if(s.trim())allSers.push(s.trim())})});
-if(new Set(allSers.map(normKey)).size!==allSers.length)return alert('Is invoice me Duplicate Serial hai. Ek serial do baar nahi aa sakta.');
-var sd2=findSerialDup(mode,allSers,-1);
-if(sd2)return alert('Duplicate Serial nahi chalega: '+sd2.serial+'\nYe serial '+sd2.where);
+var allEntries=[];arr.forEach(function(x){String(x.serial||'').split(',').forEach(function(s){if(s.trim())allEntries.push({name:x.name,serial:s.trim()})})});
+var pairKeys=allEntries.map(function(e){return normKey(e.name)+'|'+normKey(e.serial)});
+if(new Set(pairKeys).size!==pairKeys.length)return alert('Is invoice me Duplicate Serial hai. Ek hi item me ek serial do baar nahi aa sakta.');
+var sd2=findSerialDup(mode,allEntries,-1,false);
+if(sd2&&sd2.hard)return alert('Duplicate Serial nahi chalega: '+sd2.serial+'\nYe serial '+sd2.where);
+if(sd2&&!confirmedSerialWarn[mode+'|'+normKey(sd2.newItem)+'|'+normKey(sd2.serial)]&&!confirm('Dhyan do: '+sd2.serial+'\nYe serial '+sd2.where+'\n\nPhir bhi invoice save karna hai?'))return;
 var name=(isS?$('sCustName').value:$('pVendorName').value).trim()||'Walk-in';
 var data={biz:DB.curBiz,type:isS?'Customer':'Vendor',name:name,
 phone:isS?$('sCustPhone').value:$('pVendorPhone').value,gst:isS?$('sCustGst').value:$('pVendorGst').value,
@@ -990,19 +1015,37 @@ $('serialInput').value=code;$('serialAddBox').classList.remove('hidden');stopBar
 function openBarcodeForSerial(mode){var q=+$(mode==='SALE'?'sQty':'pQty').value||1;if(q<1)return alert('Pehle Qty daalo');
 syncSavedSerials(mode);genSerial(mode);barcodeTarget=mode;show('serial');
 setTimeout(function(){startBarcodeScan();$('serialProg2').style.display='block';$('serialProg2').innerText=mode+' ke liye '+q+' Serial scan karo'},300)}
+
+function itemKey(n){return String(n||'').trim().toLowerCase()}
+function itemRows(name){var k=itemKey(name),rows=[];
+ (DB.bills||[]).forEach(function(b){if(b.biz!=DB.curBiz)return;(b.items||[]).forEach(function(it){if(itemKey(it.name)!==k)return;
+  rows.push({date:b.date||'',type:b.type,no:b.no,party:b.party,qty:+it.qty||0,rate:+it.price||0,amt:+it.total||0,serial:it.serial||'',inn:b.type==='PURCHASE'})})});
+ (DB.returns||[]).forEach(function(r){if(r.biz!=DB.curBiz||itemKey(r.item)!==k)return;
+  rows.push({date:r.date||'',type:r.type,no:r.no,party:r.party,qty:+r.qty||0,rate:+r.rate||0,amt:+r.taxable||0,serial:r.serial||'',inn:r.type==='SALE RETURN'})});
+ rows.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});return rows}
+function openItemStatement(name){show('item');var rows=itemRows(name),pin=0,pamt=0,sout=0,samt=0,bal=0;
+ var body=rows.map(function(r){bal+=r.inn?r.qty:-r.qty;if(r.type==='PURCHASE'){pin+=r.qty;pamt+=r.amt}if(r.type==='SALE'){sout+=r.qty;samt+=r.amt}
+  return '<div class="it"><span class="badge" style="background:'+(r.inn?'#16a34a':'#dc2626')+'">'+r.type+'</span> <b>'+esc(r.no)+'</b> | '+r.date+'<br><b>Party:</b> '+esc(r.party)+'<br><b>Qty:</b> '+(r.inn?'+':'-')+r.qty+' x Rs '+r.rate+' = Rs '+Math.round(r.amt)+'<br><b>Bacha Stock:</b> '+bal+(r.serial?'<br><span class="small"><b>Serial:</b> '+esc(r.serial)+'</span>':'')+'</div>'}).join('');
+ $('itemStatement').innerHTML='<hr><h3>Item Statement: '+esc(name)+'</h3><div class="it"><b>Total Purchase:</b> '+pin+' Qty | Rs '+Math.round(pamt)+(pin?' | Avg Rate Rs '+Math.round(pamt/pin):'')+'<br><b>Total Sale:</b> '+sout+' Qty | Rs '+Math.round(samt)+'<br><b>Bacha Stock (Purchase - Sale):</b> <span style="color:'+(bal<0?'red':'green')+'">'+bal+'</span></div>'+(body||'<div class="it">Is item ka koi bill record nahi hai</div>');
+ setTimeout(function(){$('itemStatement').scrollIntoView({behavior:'smooth'})},100)}
 function searchSerial(){var q=$('serialInput').value.trim();if(!q)return alert('Serial daalo ya scan karo');
 $('serialAddBox').classList.remove('hidden');
 DB.serialHistory.unshift({code:q,date:todayStr()});DB.serialHistory=DB.serialHistory.slice(0,20);
 localStorage.setItem('KASHVI_V4',JSON.stringify(DB));
+var extraFound=[];
+[['PURCHASE',curP],['SALE',curS]].forEach(function(pr){pr[1].forEach(function(it,ii){(it.serial||'').split(',').forEach(function(x){x=x.trim();if(x&&x.toLowerCase().includes(q.toLowerCase()))extraFound.push('<div class="it" style="border-color:#ea580c"><b>Abhi ban rahi '+pr[0]+' entry me hai</b><br><b>Item '+(ii+1)+':</b> '+esc(it.name)+'<br><b>Serial:</b> '+esc(x)+'<br><span class="small">Invoice abhi SAVE nahi hua hai, isliye purane record me nahi dikhega. Dusri baar add mat karo.</span></div>')})})});
+(DB.trashBills||[]).forEach(function(b){if(b.biz!=DB.curBiz)return;(b.items||[]).forEach(function(it){(it.serial||'').split(',').forEach(function(x){x=x.trim();if(x&&x.toLowerCase().includes(q.toLowerCase()))extraFound.push('<div class="it" style="border-color:red"><b>Delete Hue Invoice me hai</b><br><b>Item:</b> '+esc(it.name)+'<br><b>Serial:</b> '+esc(x)+'<br><b>Bill:</b> '+esc(b.no)+' ['+b.type+'] | '+b.date+'<br><b>Party:</b> '+esc(b.party)+'</div>')})})});
+DB.bills.forEach(function(b){if(b.biz==DB.curBiz)return;(b.items||[]).forEach(function(it){(it.serial||'').split(',').forEach(function(x){x=x.trim();if(x&&x.toLowerCase().includes(q.toLowerCase()))extraFound.push('<div class="it" style="border-color:#7c3aed"><b>Dusre Business me hai: '+esc((DB.biz[b.biz]||{}).name||'')+'</b><br><b>Item:</b> '+esc(it.name)+'<br><b>Serial:</b> '+esc(x)+'<br><b>Bill:</b> '+esc(b.no)+' ['+b.type+'] | '+b.date+'<br><b>Party:</b> '+esc(b.party)+'</div>')})})});
 var found=[];DB.bills.forEach(function(b,bi){if(b.biz!=DB.curBiz)return;
 b.items.forEach(function(it){(it.serial||'').split(',').forEach(function(s){s=s.trim();
 if(s&&s.toLowerCase().includes(q.toLowerCase()))found.push({bill:b,idx:bi,item:it,serial:s})})})});
-if(!found.length){$('serialResult').innerHTML='<div class="it" style="border-color:red"><b>Ye Serial Kahi Nahi Mila - Naya Serial hai</b></div>';renderSerialHistory();return}
-$('serialResult').innerHTML='<h4>'+found.length+' Record Mila</h4>'+found.map(function(f){
+if(!found.length){$('serialResult').innerHTML=extraFound.length?extraFound.join(''):'<div class="it" style="border-color:red"><b>Ye Serial Kahi Nahi Mila - Naya Serial hai</b></div>';renderSerialHistory();return}
+var distinctItems=[...new Set(found.map(function(f){return normKey(f.item.name)}))];
+$('serialResult').innerHTML=extraFound.join('')+'<h4>'+found.length+' Record Mila'+(distinctItems.length>1?' - Ye Serial '+distinctItems.length+' Alag Item me hai, sab neeche dikh rahe hai':'')+'</h4>'+found.map(function(f){
 var sold=f.bill.type==='SALE',extra='';
-if(!sold){var sal=DB.bills.find(function(b){return b.biz==DB.curBiz&&b.type==='SALE'&&b.items.some(function(x){return(x.serial||'').includes(f.serial)})});
+if(!sold){var sal=DB.bills.find(function(b){return b.biz==DB.curBiz&&b.type==='SALE'&&b.items.some(function(x){return normKey(x.name)===normKey(f.item.name)&&String(x.serial||'').split(',').some(function(y){return normKey(y)===normKey(f.serial)})})});
 extra=sal?'<br><span class="small" style="color:red">Baad me SALE ho gaya: '+esc(sal.no)+' | '+sal.date+' | '+esc(sal.party)+'</span>':'<br><span class="small" style="color:green">Abhi STOCK me hai</span>'}
-return'<div class="it" onclick="openBill(DB.bills['+f.idx+'])"><span class="badge" style="background:'+(sold?'#dc2626':'#16a34a')+'">'+(sold?'SOLD':'PURCHASE - STOCK ME AAYA')+'</span><br><b>Item:</b> '+esc(f.item.name)+'<br><b>Serial:</b> '+esc(f.serial)+'<br><b>Bill:</b> '+esc(f.bill.no)+' ['+f.bill.type+'] | '+f.bill.date+'<br><b>Party:</b> '+esc(f.bill.party)+extra+'</div>'}).join('');
+return'<div class="it" onclick="openBill(DB.bills['+f.idx+'])"><span class="badge" style="background:'+(sold?'#dc2626':'#16a34a')+'">'+(sold?'SOLD':'PURCHASE - STOCK ME AAYA')+'</span><br><b>Item:</b> '+esc(f.item.name)+'<br><b>Serial:</b> '+esc(f.serial)+'<br><b>Bill:</b> '+esc(f.bill.no)+' ['+f.bill.type+'] | '+f.bill.date+'<br><b>Party:</b> '+esc(f.bill.party)+extra+'<br><button class="b sm" style="margin-top:6px" onclick="event.stopPropagation();openItemStatement(\''+esc(f.item.name).replace(/'/g,"\\'")+'\')">ITEM STATEMENT DEKHO</button></div>'}).join('');
 renderSerialHistory()}
 function renderSerialHistory(){$('serialHistory').innerHTML=DB.serialHistory.map(function(x,i){
 return'<div class="it" onclick="searchSerialFromHistory('+i+')"><b>'+esc(x.code)+'</b> - '+x.date+'</div>'}).join('')||'Koi scan nahi'}
@@ -1280,8 +1323,13 @@ $('partyList').innerHTML=myParty.filter(function(p){return(p.name+' '+p.phone+' 
 var i=DB.party.indexOf(p);return'<div class="it"><b>'+esc(p.name)+'</b> ('+p.type+')<br><span class="small">'+esc(p.phone||'')+' | GST: '+esc(p.gst||'-')+' | '+esc(p.email||'')+'<br>'+esc(p.addr||'')+'</span><br><div class="row" style="margin-top:6px"><button class="b sm" onclick="partyHistory('+i+')">HISTORY</button><button class="y sm" onclick="editParty('+i+')">EDIT</button><button class="r sm" onclick="deleteParty('+i+')">DELETE</button></div></div>'}).join('')||'Koi Party Nahi';
 var myItems=DB.item.filter(function(x){return x.biz==DB.curBiz});
 $('itemList').innerHTML=myItems.map(function(x){return'<option value="'+esc(x.name)+'">'}).join('');
-$('masterList').innerHTML=myItems.map(function(x){var i=DB.item.indexOf(x);
-return'<div class="it"><b>'+esc(x.name)+'</b> - Rs '+x.rate+' | MRP '+x.mrp+' | HSN '+esc(x.hsn)+' | Stock '+x.stock+'<br><div class="row" style="margin-top:6px"><button class="y sm" onclick="editItem('+i+')">EDIT</button><button class="r sm" onclick="deleteItem('+i+')">DELETE</button></div></div>'}).join('')||'Koi Item Nahi';
+var iq=(($('itemSearch')||{}).value||'').trim().toLowerCase();
+var merged={};myItems.forEach(function(x){merged[itemKey(x.name)]={name:x.name,master:x}});
+(DB.bills||[]).forEach(function(b){if(b.biz!=DB.curBiz)return;(b.items||[]).forEach(function(it){var k=itemKey(it.name);if(k&&!merged[k])merged[k]={name:it.name,master:null}})});
+var mlist=Object.keys(merged).map(function(k){return merged[k]}).filter(function(m){return !iq||m.name.toLowerCase().includes(iq)||String((m.master||{}).hsn||'').toLowerCase().includes(iq)}).sort(function(a,b){return a.name.localeCompare(b.name)});
+$('masterList').innerHTML=mlist.map(function(m){var x=m.master,i=x?DB.item.indexOf(x):-1,rows=itemRows(m.name),pin=0,sout=0,lastP=0,lastS=0;
+rows.forEach(function(r){if(r.type==='PURCHASE'){pin+=r.qty;lastP=r.rate}if(r.type==='SALE'){sout+=r.qty;lastS=r.rate}});
+return'<div class="it"><b>'+esc(m.name)+'</b>'+(x?' - Rs '+x.rate+' | MRP '+x.mrp+' | HSN '+esc(x.hsn):' <span class="small">(Bill se aaya, master me nahi)</span>')+'<br><span class="small">Purchase '+pin+' | Sale '+sout+' | <b>Bacha '+(pin-sout)+'</b>'+(lastP?' | Last Kharid Rs '+lastP:'')+(lastS?' | Last Sale Rs '+lastS:'')+'</span><br><div class="row" style="margin-top:6px"><button class="b sm" onclick="openItemStatement(\''+esc(m.name).replace(/'/g,"\\'")+'\')">STATEMENT</button>'+(x?'<button class="y sm" onclick="editItem('+i+')">EDIT</button><button class="r sm" onclick="deleteItem('+i+')">DELETE</button>':'')+'</div></div>'}).join('')||'Koi Item Nahi Mila';
 var myBills=DB.bills.filter(function(b){return b.biz==DB.curBiz});
 var parties=[...new Set(myBills.map(function(b){return b.party}))];
 $('stParty').innerHTML='<option value="">All Party</option>'+parties.map(function(p){return'<option>'+esc(p)+'</option>'}).join('');
