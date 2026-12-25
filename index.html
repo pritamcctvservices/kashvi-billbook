@@ -26,7 +26,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 .scanbox{position:relative;border:3px solid #16a34a;border-radius:10px;overflow:hidden}.scanline{position:absolute;left:0;right:0;height:3px;background:red;top:50%}
 @media print{body{background:#fff}.topbar,.menu,.card{display:none!important}#invView{padding:0;background:#fff}.inv{width:180mm;max-width:none}}
 </style></head><body>
-<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V75</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
+<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V76</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
 <div class="menu">
 <button onclick="show('home')" id="m-home" class="ac">Home</button><button onclick="show('biz')" id="m-biz">Business</button>
 <button onclick="show('sale')" id="m-sale">SALE</button><button onclick="show('pur')" id="m-pur">PURCHASE</button>
@@ -802,7 +802,7 @@ function shareReceipt(i){ensureReceipts();var r=DB.receipts[i];if(!r)return;
 
 function payDetailText(b){if(!b||!b.pay)return'';
  var t='Payment: '+b.pay;
- if(b.pay==='Cheque')t+=' | Cheque No.: '+(b.chequeNo||'-')+' | Cheque Date: '+(b.chequeDate||'-');
+ if(b.pay==='Cheque')t+=' | Cheque No.: '+(b.chequeNo||'-')+' | Cheque Date: '+(b.chequeDate||'-')+(b.chequeStatus?' | Cheque '+b.chequeStatus:'');
  return t}
 function openBill(b){if(typeof b==='number')b=DB.bills[b];curBill=b;show('view');if($('billPayStatus'))$('billPayStatus').innerHTML='<b>'+esc(b.no)+' - '+esc(b.party)+'</b> | Rs '+b.grand+' | '+esc(payDetailText(b))+payBadge(b);var isGST=(b.gst>0||b.items.some(function(x){return x.gst>0})),cb=DB.biz[b.biz]||curB();
 var totalQty=b.items.reduce(function(a,x){return a+x.qty},0);
@@ -1251,11 +1251,41 @@ function nfWa(phone,text){var ph=String(phone||'').replace(/\D/g,'').slice(-10);
 if(ph.length<10)return alert('Mobile number nahi hai / galat hai');
 window.open('https://wa.me/91'+ph+'?text='+encodeURIComponent(text))}
 function nfGuard(){if(!Array.isArray(DB.jobs))DB.jobs=[];if(!Array.isArray(DB.returns))DB.returns=[];if(!Array.isArray(DB.quotes))DB.quotes=[];if(!Array.isArray(DB.services))DB.services=[];if(!Array.isArray(DB.receipts))DB.receipts=[]}
+function chequeBtns(kind,idx,status){
+ return '<div class="row" style="margin-top:8px">'+
+ '<button class="g sm" onclick="updateCheque(\''+kind+'\','+idx+',\'clear\')">✓ CLEAR HO GAYA</button>'+
+ '<button class="y sm" onclick="updateCheque(\''+kind+'\','+idx+',\'date\')">DATE BADLO</button>'+
+ (status==='Bounce'?'':'<button class="r sm" onclick="updateCheque(\''+kind+'\','+idx+',\'bounce\')">BOUNCE</button>')+
+ '</div>'}
+function updateCheque(kind,idx,action){
+ var x=(kind==='receipt'?(DB.receipts||[]):(DB.bills||[]))[idx];if(!x)return;
+ var amt=kind==='receipt'?x.amt:x.grand;
+ if(action==='clear'){
+  if(!confirm('Cheque '+(x.chequeNo||'')+' CLEAR ho gaya?\n'+x.party+' | Rs '+amt+
+   '\n\nOK dabane par ye alert hat jayega.'))return;
+  x.chequeStatus='Clear';x.chequeClearDate=todayStr();
+ }else if(action==='bounce'){
+  if(!confirm('Cheque '+(x.chequeNo||'')+' BOUNCE ho gaya?\n'+x.party+' | Rs '+amt+
+   '\n\nAlert par BOUNCE likha dikhega, paisa lena baki rahega.'))return;
+  x.chequeStatus='Bounce';
+ }else if(action==='date'){
+  var nd=String(prompt('Cheque ki nayi date likho\nFormat: 2026-12-31 (Saal-Mahina-Din)\nPurani date: '+x.chequeDate,
+   x.chequeDate)||'').trim();
+  if(!nd)return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(nd)||isNaN(new Date(nd)))
+   return alert('Date galat hai.\nAise likho: 2026-12-31');
+  x.chequeDate=nd;
+  if(x.chequeStatus==='Bounce')x.chequeStatus='';
+ }
+ save();render();renderHomeAlerts();
+ alert(action==='clear'?'Cheque Clear mark ho gaya. Alert hat gaya.':
+  action==='bounce'?'Cheque Bounce mark ho gaya.':
+  'Cheque date badal gayi: '+x.chequeDate)}
 function renderHomeAlerts(){nfGuard();var out=[];
-(DB.bills||[]).filter(function(b){return b.biz==DB.curBiz&&b.pay==='Cheque'&&b.chequeDate}).forEach(function(b){
-var d=nfDays(b.chequeDate);if(d<=((DB.remind||{}).cheque!=null?DB.remind.cheque:3))out.push({d:d,html:'<b>Cheque '+(d<0?Math.abs(d)+' din pehle ka tha':d===0?'AAJ hai':d+' din me hai')+'</b> - '+esc(b.party)+' | Cheque '+esc(b.chequeNo||'-')+' | '+b.chequeDate+' | Rs '+b.grand+' ('+b.type+' '+esc(b.no)+')'})});
-(DB.receipts||[]).filter(function(r){return r.biz==DB.curBiz&&r.mode==='Cheque'&&r.chequeDate}).forEach(function(r){
-var d=nfDays(r.chequeDate);if(d<=((DB.remind||{}).cheque!=null?DB.remind.cheque:3))out.push({d:d,html:'<b>Receipt Cheque '+(d<0?Math.abs(d)+' din pehle ka tha':d===0?'AAJ hai':d+' din me hai')+'</b> - '+esc(r.party)+' | Cheque '+esc(r.chequeNo||'-')+' | '+r.chequeDate+' | Rs '+r.amt})});
+(DB.bills||[]).filter(function(b){return b.biz==DB.curBiz&&b.pay==='Cheque'&&b.chequeDate&&b.chequeStatus!=='Clear'}).forEach(function(b){
+var d=nfDays(b.chequeDate);if(d<=((DB.remind||{}).cheque!=null?DB.remind.cheque:3))out.push({d:d,html:'<b>Cheque '+(b.chequeStatus==='Bounce'?'BOUNCE ho gaya':d<0?Math.abs(d)+' din pehle ka tha':d===0?'AAJ hai':d+' din me hai')+'</b> - '+esc(b.party)+' | Cheque '+esc(b.chequeNo||'-')+' | '+b.chequeDate+' | Rs '+b.grand+' ('+b.type+' '+esc(b.no)+')'+chequeBtns('bill',DB.bills.indexOf(b),b.chequeStatus)})});
+(DB.receipts||[]).filter(function(r){return r.biz==DB.curBiz&&r.mode==='Cheque'&&r.chequeDate&&r.chequeStatus!=='Clear'}).forEach(function(r){
+var d=nfDays(r.chequeDate);if(d<=((DB.remind||{}).cheque!=null?DB.remind.cheque:3))out.push({d:d,html:'<b>Receipt Cheque '+(r.chequeStatus==='Bounce'?'BOUNCE ho gaya':d<0?Math.abs(d)+' din pehle ka tha':d===0?'AAJ hai':d+' din me hai')+'</b> - '+esc(r.party)+' | Cheque '+esc(r.chequeNo||'-')+' | '+r.chequeDate+' | Rs '+r.amt+chequeBtns('receipt',DB.receipts.indexOf(r),r.chequeStatus)})});
 DB.services.filter(function(x){return x.biz==DB.curBiz&&x.next&&x.status!=='Done'&&(x.type==='AMC'||x.type==='Warranty')}).forEach(function(x){
 var d=nfDays(x.next);if(d<=((DB.remind||{}).amc!=null?DB.remind.amc:15)){var i=DB.services.indexOf(x);
 out.push({d:d,html:'<b>'+esc(x.type)+' '+(d<0?Math.abs(d)+' din pehle khatm ho gaya':d+' din me khatm hoga')+'</b> - '+esc(x.party)+' | '+x.next+' <button class="g sm" style="background:#25D366" onclick="serviceWhatsApp('+i+')">WHATSAPP KARO</button>'})}});
