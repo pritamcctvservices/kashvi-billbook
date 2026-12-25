@@ -26,7 +26,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 .scanbox{position:relative;border:3px solid #16a34a;border-radius:10px;overflow:hidden}.scanline{position:absolute;left:0;right:0;height:3px;background:red;top:50%}
 @media print{body{background:#fff}.topbar,.menu,.card{display:none!important}#invView{padding:0;background:#fff}.inv{width:180mm;max-width:none}}
 </style></head><body>
-<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V73</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
+<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V75</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
 <div class="menu">
 <button onclick="show('home')" id="m-home" class="ac">Home</button><button onclick="show('biz')" id="m-biz">Business</button>
 <button onclick="show('sale')" id="m-sale">SALE</button><button onclick="show('pur')" id="m-pur">PURCHASE</button>
@@ -253,7 +253,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}table.tbl th,table.
 <select id="itemCatFilter" onchange="render()"><option value="">All Categories</option></select>
 <div class="row"><select id="itemSort" onchange="render()"><option value="az">Item Name A to Z</option><option value="za">Item Name Z to A</option><option value="qlow">Quantity Low to High</option><option value="qhigh">Quantity High to Low</option></select>
 <select id="itemStockFilter" onchange="render()"><option value="">Sab Stock</option><option value="low">Low Stock</option><option value="in">In Stock</option><option value="out">Not in Stock</option></select></div>
-<button class="y sm" onclick="manageCategories()">MANAGE CATEGORIES</button><div class="row" style="margin-top:6px"><button class="b sm" onclick="itemReportPDF(0)">ITEM REPORT PDF</button><button class="g sm" style="background:#25D366" onclick="itemReportPDF(1)">REPORT SHARE</button></div><div id="masterList"></div><div id="itemStatement"></div><hr><h3>Item-wise Profit Report</h3><div id="profitList"></div></div></div>
+<button class="y sm" onclick="manageCategories()">MANAGE CATEGORIES</button><button class="b sm" style="margin-left:6px" onclick="mergeDuplicateItems()">SAME NAME ITEM MERGE KARO</button><div id="catManager"></div><div class="row" style="margin-top:6px"><button class="b sm" onclick="itemReportPDF(0)">ITEM REPORT PDF</button><button class="g sm" style="background:#25D366" onclick="itemReportPDF(1)">REPORT SHARE</button></div><div id="masterList"></div><div id="itemStatement"></div><hr><h3>Item-wise Profit Report</h3><div id="profitList"></div></div></div>
 <div id="p-list" class="hidden"><div class="card"><h3>Search Invoice</h3>
 <input id="search" onkeyup="renderList()" placeholder="Invoice No / Party / Mobile / GST se search karo">
 <div class="row"><input id="searchDate" type="date" onchange="renderList()">
@@ -1457,7 +1457,7 @@ $('itemList').innerHTML=myItems.map(function(x){return'<option value="'+esc(x.na
 var iq=(($('itemSearch')||{}).value||'').trim().toLowerCase();
 var merged={};myItems.forEach(function(x){merged[itemKey(x.name)]={name:x.name,master:x}});
 (DB.bills||[]).forEach(function(b){if(b.biz!=DB.curBiz)return;(b.items||[]).forEach(function(it){var k=itemKey(it.name);if(k&&!merged[k])merged[k]={name:it.name,master:null}})});
-var cats=[...new Set(myItems.map(function(x){return x.cat}).filter(Boolean))].sort();
+var cats=[...new Set(myItems.map(function(x){return x.cat}).concat((DB.itemCats||[]).filter(function(c){return c.biz==DB.curBiz}).map(function(c){return c.name})).filter(Boolean))].sort();
 if($('catList'))$('catList').innerHTML=cats.map(function(c){return '<option value="'+esc(c)+'">'}).join('');
 if($('itemCatFilter')){var cv=$('itemCatFilter').value;$('itemCatFilter').innerHTML='<option value="">All Categories</option>'+cats.map(function(c){return '<option'+(c===cv?' selected':'')+'>'+esc(c)+'</option>'}).join('')}
 var catF=(($('itemCatFilter')||{}).value||''),stockF=(($('itemStockFilter')||{}).value||''),sortF=(($('itemSort')||{}).value||'az');
@@ -2028,6 +2028,168 @@ function emailReceipt(i){ensureReceipts();var r=DB.receipts[i];if(!r)return;
 setTimeout(function(){fillDefTerms();
  if($('qTerms')&&typeof editQuoteIdx!=='undefined'&&editQuoteIdx<0)$('qTerms').value=defTerms('QUOTE');
 },700);
+</script>
+
+<script>
+function itemNameKey(n){return String(n||'').trim().replace(/\s+/g,' ').toLowerCase()}
+function renameItemRefs(oldName,newName){
+ var k=itemNameKey(oldName),cnt=0;
+ if(k===itemNameKey(newName)&&oldName===newName)return 0;
+ ['bills','trashBills','quotes','docs'].forEach(function(key){
+  (DB[key]||[]).forEach(function(d){if(d.biz!=DB.curBiz)return;
+   (d.items||[]).forEach(function(x){if(itemNameKey(x.name)===k){x.name=newName;cnt++}})})});
+ (DB.returns||[]).forEach(function(r){
+  if(r.biz==DB.curBiz&&itemNameKey(r.item)===k){r.item=newName;cnt++}});
+ return cnt}
+function mergeIntoItem(keep,src,srcStock){
+ ['cat','buy','rate','mrp','hsn'].forEach(function(f){
+  if(src[f]!==''&&src[f]!=null&&+src[f]!==0||(f==='cat'||f==='hsn')&&String(src[f]||'').trim())keep[f]=src[f]});
+ if(+src.low)keep.low=+src.low;
+ keep.stock=(+keep.stock||0)+(+srcStock||0);
+ return keep}
+function saveItem(){
+ var o={biz:DB.curBiz,name:$('mName').value.trim().replace(/\s+/g,' '),cat:$('mCat').value.trim(),
+  low:+$('mLow').value||0,buy:$('mBuy').value,rate:$('mRate').value,mrp:$('mMrp').value,
+  hsn:$('mHsn').value,stock:$('mStock').value||0};
+ if(!o.name)return alert('Naam daalo');
+ var k=itemNameKey(o.name);
+ var matchIdx=DB.item.findIndex(function(x,i){
+  return i!==editItemIdx&&x.biz==DB.curBiz&&itemNameKey(x.name)===k});
+ if(matchIdx>=0){
+  var keep=DB.item[matchIdx];
+  var oldName=(editItemIdx>=0&&DB.item[editItemIdx])?DB.item[editItemIdx].name:'';
+  var msg='Ye naam purane item se 100% match ho gaya:\n\n"'+keep.name+'"\n\n'+
+   (oldName&&itemNameKey(oldName)!==k?'Dono item MERGE kar du?\n"'+oldName+'" khatm hokar "'+keep.name+'" me mil jayega.\n':'Same naam ka dusra item nahi banega, isi me MERGE ho jayega.\n')+
+   'Stock jud jayega: '+((+keep.stock||0))+' + '+(+o.stock||0)+' = '+((+keep.stock||0)+(+o.stock||0))+'\n'+
+   'Purane bill / quotation / return me bhi naam ek ho jayega, statement bhi ek dikhega.';
+  if(!confirm(msg))return;
+  mergeIntoItem(keep,o,o.stock);
+  var refs=0;
+  if(oldName)refs=renameItemRefs(oldName,keep.name);
+  if(editItemIdx>=0){DB.item.splice(editItemIdx,1);editItemIdx=-1}
+  ['mName','mCat','mLow','mBuy','mRate','mMrp','mHsn','mStock'].forEach(function(i){$(i).value=''});
+  save();render();
+  alert('Merge Ho Gaya\nAb ek hi item hai: '+keep.name+'\nStock: '+keep.stock+
+   (refs?'\nPurane record me naam badla: '+refs+' jagah':''));
+  return;
+ }
+ if(editItemIdx>=0){
+  var prevName=DB.item[editItemIdx]?DB.item[editItemIdx].name:'';
+  DB.item[editItemIdx]=o;editItemIdx=-1;
+  var r2=0;
+  if(prevName&&itemNameKey(prevName)!==k)r2=renameItemRefs(prevName,o.name);
+  ['mName','mCat','mLow','mBuy','mRate','mMrp','mHsn','mStock'].forEach(function(i){$(i).value=''});
+  save();render();
+  alert('Item Save'+(r2?'\nNaam badla, purane bill/quotation/return me bhi naya naam lag gaya: '+r2+' jagah':''));
+  return;
+ }
+ DB.item.push(o);
+ ['mName','mCat','mLow','mBuy','mRate','mMrp','mHsn','mStock'].forEach(function(i){$(i).value=''});
+ save();render();alert('Item Save');
+}
+function mergeDuplicateItems(){
+ var groups={};
+ (DB.item||[]).forEach(function(x,i){
+  if(x.biz!=DB.curBiz)return;
+  var k=itemNameKey(x.name);(groups[k]=groups[k]||[]).push(i)});
+ var dupKeys=Object.keys(groups).filter(function(k){return groups[k].length>1});
+ if(!dupKeys.length)return alert('Same naam ka duplicate item nahi hai.\nSab item alag-alag hai.');
+ var list=dupKeys.map(function(k){
+  return DB.item[groups[k][0]].name+' ('+groups[k].length+' baar)'}).join('\n');
+ if(!confirm('Same naam wale item mile:\n\n'+list+'\n\nHar naam ka ek hi item rakhu?\nStock jud jayega, purane bill me naam ek ho jayega.'))return;
+ var merged=0,refs=0;
+ dupKeys.forEach(function(k){
+  var idxs=groups[k],keep=DB.item[idxs[0]];
+  idxs.slice(1).forEach(function(i){
+   var src=DB.item[i];
+   mergeIntoItem(keep,src,src.stock);
+   refs+=renameItemRefs(src.name,keep.name);
+   merged++});
+  idxs.slice(1).sort(function(a,b){return b-a}).forEach(function(i){DB.item.splice(i,1)})});
+ editItemIdx=-1;save();render();
+ alert('Merge Ho Gaya\n'+merged+' duplicate item khatm, ab har naam ka ek hi item hai.'+
+  (refs?'\nPurane record me naam ek kiya: '+refs+' jagah':''));
+}
+</script>
+
+<script>
+function allItemCategories(){
+ var map={};
+ (DB.item||[]).forEach(function(x){
+  if(x.biz!=DB.curBiz||!String(x.cat||'').trim())return;
+  var k=itemNameKey(x.cat);
+  if(!map[k])map[k]={name:String(x.cat).trim(),count:0};
+  map[k].count++});
+ (DB.itemCats||[]).forEach(function(c){
+  if(c.biz!=DB.curBiz||!String(c.name||'').trim())return;
+  var k=itemNameKey(c.name);
+  if(!map[k])map[k]={name:String(c.name).trim(),count:0}});
+ return Object.keys(map).map(function(k){return map[k]})
+  .sort(function(a,b){return a.name.localeCompare(b.name)})}
+function storeItemCategory(name){
+ if(!Array.isArray(DB.itemCats))DB.itemCats=[];
+ var k=itemNameKey(name);
+ var ex=DB.itemCats.find(function(c){return c.biz==DB.curBiz&&itemNameKey(c.name)===k});
+ if(ex)ex.name=name;else DB.itemCats.push({biz:DB.curBiz,name:name})}
+function manageCategories(keepOpen){
+ var box=$('catManager');if(!box)return;
+ if(!keepOpen&&box.innerHTML){box.innerHTML='';return}
+ var cats=allItemCategories();window._catList=cats;
+ box.innerHTML='<div class="it" style="margin-top:8px"><b>Item Categories</b>'+
+  '<p class="small">EDIT dabane se us category ke sab item me naam ek saath badal jayega. '+
+  'DELETE dabane se sirf category hategi, item delete nahi hoga.</p>'+
+  '<div class="row"><input id="newCatName" placeholder="Nayi Category - jaise Cameras, DVR, Cable">'+
+  '<button class="g sm" onclick="addItemCategory()">+ CATEGORY JODO</button></div>'+
+  (cats.length?cats.map(function(c,i){
+   return '<div class="it"><b>'+esc(c.name)+'</b> <span class="small">('+c.count+' item)</span>'+
+    '<div class="row" style="margin-top:6px">'+
+    '<button class="y sm" onclick="editItemCategory('+i+')">EDIT</button>'+
+    '<button class="r sm" onclick="deleteItemCategory('+i+')">DELETE</button>'+
+    '</div></div>'}).join('')
+  :'<p class="small">Abhi koi category nahi hai. Upar naam likh kar jodo, ya item me Category bharo.</p>')+
+  '</div>';
+ box.scrollIntoView({behavior:'smooth'})}
+function addItemCategory(){
+ var name=String(($('newCatName')||{}).value||'').trim().replace(/\s+/g,' ');
+ if(!name)return alert('Category ka naam daalo');
+ var ex=allItemCategories().find(function(c){return itemNameKey(c.name)===itemNameKey(name)});
+ if(ex)return alert('Ye category pehle se hai: '+ex.name);
+ storeItemCategory(name);save();render();manageCategories(true);
+ alert('Category jud gayi: '+name+'\nAb item banate/edit karte waqt Category me ye naam chun sakte ho.')}
+function editItemCategory(i){
+ var c=(window._catList||[])[i];if(!c)return;
+ var name=String(prompt('Category ka naya naam likho\nPurana naam: '+c.name+
+  '\nIske '+c.count+' item me naam ek saath badal jayega.',c.name)||'')
+  .trim().replace(/\s+/g,' ');
+ if(!name||itemNameKey(name)===itemNameKey(c.name))return;
+ var other=allItemCategories().find(function(x){
+  return itemNameKey(x.name)===itemNameKey(name)&&itemNameKey(x.name)!==itemNameKey(c.name)});
+ if(other&&!confirm('"'+name+'" category pehle se hai ('+other.count+' item).\n'+
+  'Dono category MERGE kar du? "'+c.name+'" wale '+c.count+' item bhi "'+other.name+'" me aa jayenge.'))return;
+ var finalName=other?other.name:name,cnt=0;
+ (DB.item||[]).forEach(function(x){
+  if(x.biz==DB.curBiz&&itemNameKey(x.cat)===itemNameKey(c.name)){x.cat=finalName;cnt++}});
+ if(Array.isArray(DB.itemCats))
+  DB.itemCats=DB.itemCats.filter(function(x){
+   return !(x.biz==DB.curBiz&&itemNameKey(x.name)===itemNameKey(c.name))});
+ storeItemCategory(finalName);
+ if($('mCat')&&itemNameKey($('mCat').value)===itemNameKey(c.name))$('mCat').value=finalName;
+ save();render();manageCategories(true);
+ alert((other?'Category Merge Ho Gayi':'Category Edit Ho Gayi')+
+  '\n"'+c.name+'" ab "'+finalName+'" hai\n'+cnt+' item me naam badla')}
+function deleteItemCategory(i){
+ var c=(window._catList||[])[i];if(!c)return;
+ if(!confirm('Category "'+c.name+'" DELETE kar du?\n\n'+
+  'Iske '+c.count+' item delete NAHI honge, sirf unki category khali ho jayegi.'))return;
+ var cnt=0;
+ (DB.item||[]).forEach(function(x){
+  if(x.biz==DB.curBiz&&itemNameKey(x.cat)===itemNameKey(c.name)){x.cat='';cnt++}});
+ if(Array.isArray(DB.itemCats))
+  DB.itemCats=DB.itemCats.filter(function(x){
+   return !(x.biz==DB.curBiz&&itemNameKey(x.name)===itemNameKey(c.name))});
+ if($('mCat')&&itemNameKey($('mCat').value)===itemNameKey(c.name))$('mCat').value='';
+ save();render();manageCategories(true);
+ alert('Category Delete Ho Gayi: '+c.name+'\n'+cnt+' item ki category khali ho gayi, item sab safe hai')}
 </script>
 <script>
 function appRefresh(){
