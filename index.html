@@ -58,7 +58,7 @@ button{border-radius:12px}
 #refreshBtn{bottom:148px!important;width:46px!important;height:46px!important}
 @media print{.bnav,.fabbar,#refreshBtn{display:none!important}body{padding-bottom:0}}
 </style></head><body>
-<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V81</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
+<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V82</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
 <div class="menu">
 <button onclick="show('home')" id="m-home" class="ac">Home</button><button onclick="show('biz')" id="m-biz">Business</button>
 <button onclick="show('sale')" id="m-sale">SALE</button><button onclick="show('pur')" id="m-pur">PURCHASE</button>
@@ -138,15 +138,21 @@ button{border-radius:12px}
 <div class="row"><input id="rtGst" type="number" value="18" placeholder="GST %"><input id="rtDate" type="date"></div>
 <input id="rtSerial" placeholder="Serial (hai to)"><input id="rtReason" placeholder="Wapas kyu kiya">
 <button class="g" onclick="saveReturn()">RETURN SAVE KARO</button><hr><div id="returnList"></div></div></div>
-<div id="p-setting" class="hidden"><div class="card"><h3 style="margin:0">Setting</h3><p class="small">Backup aur Reset yaha rakha hai, taaki Home page se galti se dab na jaye.</p>
-<button class="b" onclick="document.getElementById('helpCard').scrollIntoView()">? &nbsp; Help</button><br><br>
-<button class="b" onclick="document.getElementById('inviteCard').scrollIntoView()">Invite &amp; Earn</button><br><br>
-<button class="b" onclick="document.getElementById('invSetCard').scrollIntoView()">Invoice Settings</button><br><br>
-<button class="b" onclick="fillDefTerms();document.getElementById('termsSetCard').scrollIntoView()">Default Terms and Conditions</button><br><br>
-<button class="b" onclick="document.getElementById('accSetCard').scrollIntoView()">Account Settings</button><br><br>
-<button class="b" onclick="document.getElementById('remindCard').scrollIntoView()">Reminder Settings</button><br><br>
-<button class="b" onclick="renderSignSettings();document.getElementById('signSetCard').scrollIntoView()">Signature Settings</button><br><br>
-<button class="b" onclick="document.getElementById('userCard').scrollIntoView()">Manage User</button><br><br>
+<div id="p-setting" class="hidden"><div class="card hidden" id="setBackBar"><button class="b" onclick="closeSet()">← Back - Setting List</button></div><div class="card" id="setListCard"><h3 style="margin:0">Setting</h3><p class="small">Backup aur Reset yaha rakha hai, taaki Home page se galti se dab na jaye.</p>
+<button class="b" onclick="openSet('helpCard')">? &nbsp; Help</button><br><br>
+<button class="b" onclick="openSet('inviteCard')">Invite &amp; Earn</button><br><br>
+<button class="b" onclick="openSet('invSetCard')">Invoice Settings</button><br><br>
+<button class="b" onclick="fillDefTerms();openSet('termsSetCard')">Default Terms and Conditions</button><br><br>
+<button class="b" onclick="openSet('accSetCard')">Account Settings</button><br><br>
+<button class="b" onclick="openSet('remindCard')">Reminder Settings</button><br><br>
+<button class="b" onclick="renderSignSettings();openSet('signSetCard')">Signature Settings</button><br><br>
+<button class="b" onclick="openSet('userCard')">Manage User</button><br><br>
+<button class="b" onclick="openSet('themeCard')">Invoice Theme</button><br><br>
+<button class="b" onclick="openSet('pinCard')">Login PIN</button><br><br>
+<button class="b" onclick="openSet('backupCard')">Backup</button><br><br>
+<button class="b" onclick="openSet('aiCard')">AI Key Setup</button><br><br>
+<button class="b" onclick="openSet('archiveCard')">Purana Data Archive</button><br><br>
+<button class="b" onclick="openSet('dangerCard')">Danger - Data Reset</button><br><br>
 <button class="r" onclick="show('list');setTimeout(function(){var t=document.getElementById('trashList');if(t)t.scrollIntoView()},300)">Recover Deleted Invoices</button></div>
 <div class="card" id="signSetCard"><h3 style="margin:0">Signature Settings</h3>
 <p class="small">Signature photo Business page me ja kar lagao. Yaha se chuno kaha-kaha signature dikhega. Har ek ka alag button hai.</p>
@@ -180,18 +186,18 @@ button{border-radius:12px}
 <div class="card" id="userCard"><h3 style="margin:0">Manage User</h3><p class="small">Kaam karne walo ki list aur unka role. Rok-tok wala system subscription ke saath chalega, abhi sirf list banti hai.</p>
 <input id="usrName" placeholder="User ka Naam"><input id="usrPhone" placeholder="Mobile">
 <select id="usrRole"><option>Boss / Senior Admin</option><option>Manager / Junior Admin</option><option>Worker</option></select>
-<button class="g" onclick="addUser()">USER ADD KARO</button><div id="userList"></div></div><div class="card"><h3 style="margin:0">Invoice Theme</h3><p class="small">Invoice ke upar wali patti ka rang chunno. PDF me bhi yahi rang aayega.</p>
+<button class="g" onclick="addUser()">USER ADD KARO</button><div id="userList"></div></div><div class="card" id="themeCard"><h3 style="margin:0">Invoice Theme</h3><p class="small">Invoice ke upar wali patti ka rang chunno. PDF me bhi yahi rang aayega.</p>
 <select id="themeSel" onchange="saveTheme()"><option value="#1e3a8a">Blue</option><option value="#16a34a">Green</option><option value="#7c3aed">Purple</option><option value="#ea580c">Orange</option><option value="#111827">Black</option><option value="#b91c1c">Red</option></select></div>
-<div class="card"><h3 style="margin:0">Login PIN</h3><p class="small" id="pinStatus"></p>
+<div class="card" id="pinCard"><h3 style="margin:0">Login PIN</h3><p class="small" id="pinStatus"></p>
 <input id="pinCur" type="password" inputmode="numeric" maxlength="4" placeholder="Purana PIN" style="display:none"><br>
 <input id="pinSet1" type="password" inputmode="numeric" maxlength="4" placeholder="Naya PIN (4 number)"><br><br>
 <input id="pinSet2" type="password" inputmode="numeric" maxlength="4" placeholder="Naya PIN phir dalo"><br><br>
 <button class="g" onclick="setPinFromSetting()">PIN SAVE KARO</button><br><br>
 <button class="r" onclick="removePin()">PIN HATAO</button></div>
-<div class="card"><h3 style="margin:0">Backup</h3><br><button class="y" onclick="exportData()">BACKUP DOWNLOAD</button><br><br><label><b>BACKUP RESTORE</b></label><input type="file" accept="application/json,.json,text/plain" onchange="importData(event)"><br><br><br><button class="b" onclick="driveBackup()">GOOGLE DRIVE BACKUP</button><br><br>
+<div class="card" id="backupCard"><h3 style="margin:0">Backup</h3><br><button class="y" onclick="exportData()">BACKUP DOWNLOAD</button><br><br><label><b>BACKUP RESTORE</b></label><input type="file" accept="application/json,.json,text/plain" onchange="importData(event)"><br><br><br><button class="b" onclick="driveBackup()">GOOGLE DRIVE BACKUP</button><br><br>
 <button class="b" onclick="driveRestore()">DRIVE SE RESTORE</button><p class="small" id="driveStatus"></p><br>
-</div><div class="card"><h3>AI Key Setup</h3><input id="apiKeyInput" placeholder="Gemini API Key yaha paste karo">
-<button class="y" onclick="saveApiKey()">KEY SAVE KARO</button><p class="small" id="keyStatus"></p></div><div class="card"><h3 style="margin:0">Purana Data Archive</h3><p class="small" id="archiveInfo"></p><button class="y" onclick="archiveOld()">PURANE SAAL KE BILL ARCHIVE KARO</button><br><br><button class="b" onclick="restoreArchive()">ARCHIVE WAPAS LAO</button></div><div class="card"><h3 style="margin:0;color:red">Danger</h3><p class="small">DATA RESET dabane se is phone/browser ka sab data clear ho jayega. Pehle backup download kar lo. Sirf ek business delete karna ho to Business tab me us business ke neeche YE BUSINESS DELETE KARO dabao.</p><button class="r" onclick="if(confirm('Sab data clear ho jayega?')){localStorage.clear();location.reload();}">DATA RESET</button></div></div>
+</div><div class="card" id="aiCard"><h3>AI Key Setup</h3><input id="apiKeyInput" placeholder="Gemini API Key yaha paste karo">
+<button class="y" onclick="saveApiKey()">KEY SAVE KARO</button><p class="small" id="keyStatus"></p></div><div class="card" id="archiveCard"><h3 style="margin:0">Purana Data Archive</h3><p class="small" id="archiveInfo"></p><button class="y" onclick="archiveOld()">PURANE SAAL KE BILL ARCHIVE KARO</button><br><br><button class="b" onclick="restoreArchive()">ARCHIVE WAPAS LAO</button></div><div class="card" id="dangerCard"><h3 style="margin:0;color:red">Danger</h3><p class="small">DATA RESET dabane se is phone/browser ka sab data clear ho jayega. Pehle backup download kar lo. Sirf ek business delete karna ho to Business tab me us business ke neeche YE BUSINESS DELETE KARO dabao.</p><button class="r" onclick="if(confirm('Sab data clear ho jayega?')){localStorage.clear();location.reload();}">DATA RESET</button></div></div>
 <div id="p-biz" class="hidden"><div class="card"><h3>Business Create / Edit + Logo + UPI QR</h3>
 <label>Business Logo (Photo)</label><input type="file" id="bzLogoFile" accept="image/*" onchange="previewLogo(event)">
 <img id="bzLogoPrev" style="width:90px;height:90px;object-fit:cover;border-radius:10px" class="hidden"><br>
@@ -2519,10 +2525,26 @@ try{ if(window.AndroidFolder&&AndroidFolder.cloudCheck){
   else if(p==='party')f.innerHTML='<button class="pur" onclick="window.scrollTo(0,0)">+ Create Party</button>';
   else if(p==='item')f.innerHTML='<button class="pur" onclick="window.scrollTo(0,0)">+ Create New Item</button>';
   else f.innerHTML='';
+  if(p==='setting'&&window.closeSet)closeSet();
   f.style.display=f.innerHTML?'flex':'none';
  }
  window.show=function(p){oldShow(p);paint(p)};
  paint('home');
 })();
+</script>
+
+<script>
+var SET_CARDS=['signSetCard','helpCard','inviteCard','termsSetCard','invSetCard','accSetCard','remindCard','userCard','themeCard','pinCard','backupCard','aiCard','archiveCard','dangerCard'];
+function openSet(id){
+ var list=document.getElementById('setListCard');if(list)list.classList.add('hidden');
+ SET_CARDS.forEach(function(c){var e=document.getElementById(c);if(e)e.classList.toggle('hidden',c!==id)});
+ var bar=document.getElementById('setBackBar');if(bar)bar.classList.remove('hidden');
+ window.scrollTo(0,0);
+}
+function closeSet(){
+ var list=document.getElementById('setListCard');if(list)list.classList.remove('hidden');
+ SET_CARDS.forEach(function(c){var e=document.getElementById(c);if(e)e.classList.add('hidden')});
+ var bar=document.getElementById('setBackBar');if(bar)bar.classList.add('hidden');
+}
 </script>
 </body></html>
