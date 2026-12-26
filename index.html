@@ -58,7 +58,7 @@ button{border-radius:12px}
 #refreshBtn{bottom:148px!important;width:46px!important;height:46px!important}
 @media print{.bnav,.fabbar,#refreshBtn{display:none!important}body{padding-bottom:0}}
 </style></head><body>
-<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V82</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
+<div class="topbar"><p style="margin:0;font-size:12px;letter-spacing:2px;opacity:.85">KASHVI BILLBOOK • V83</p><div id="topLogo"></div><h2 id="topBiz">KASHVI CCTV SERVICES</h2><p id="topOwner"></p><select id="bizSel" onchange="switchBiz()" style="margin-top:6px"></select><div id="cloudBar" style="margin-top:6px;font-size:12px"><span id="cloudStatus">Login check ho raha hai...</span> <button id="cloudBtn" onclick="cloudBtnClick()" style="padding:4px 10px;font-size:12px;background:#facc15;border-radius:6px">Login</button></div></div>
 <div class="menu">
 <button onclick="show('home')" id="m-home" class="ac">Home</button><button onclick="show('biz')" id="m-biz">Business</button>
 <button onclick="show('sale')" id="m-sale">SALE</button><button onclick="show('pur')" id="m-pur">PURCHASE</button>
@@ -106,7 +106,14 @@ button{border-radius:12px}
 <label>Mahina Chunno</label><input id="gstMonth" type="month">
 <button class="b" onclick="renderGST()">GST REPORT NIKALO</button><br><br>
 <button class="g" onclick="downloadGSTPDF()">GST PDF DOWNLOAD</button>
-<div id="gstResult"></div></div></div>
+<div id="gstResult"></div></div>
+<div class="card"><h3>GST Return - GSTR-1 aur GSTR-3B</h3>
+<p class="small">Upar mahina chunno, phir neeche button dabao. GSTR-1 me sale ki list B2B/B2C alag-alag ayegi. Excel file CA ko bhej sakte ho.</p>
+<button class="b" onclick="renderGSTR1()">GSTR-1 DEKHO</button><br><br>
+<button class="g" onclick="downloadGSTR1Excel()">GSTR-1 EXCEL DOWNLOAD (CA KE LIYE)</button><br><br>
+<button class="b" onclick="renderGSTR3B()">GSTR-3B DEKHO</button><br><br>
+<button class="g" style="background:#25D366" onclick="gstrCAWhatsApp()">CA KO WHATSAPP PAR BHEJO</button>
+<div id="gstrResult"></div></div></div>
 <div id="p-exp" class="hidden"><div class="card"><h3>Kharcha</h3>
 <input id="exDate" type="date">
 <select id="exCat"><option>Petrol</option><option>Mazdoori</option><option>Chai/Nashta</option><option>Rent</option><option>Light Bill</option><option>Material</option><option>Other</option></select>
@@ -147,7 +154,10 @@ button{border-radius:12px}
 <button class="b" onclick="openSet('remindCard')">Reminder Settings</button><br><br>
 <button class="b" onclick="renderSignSettings();openSet('signSetCard')">Signature Settings</button><br><br>
 <button class="b" onclick="openSet('userCard')">Manage User</button><br><br>
-<button class="b" onclick="openSet('themeCard')">Invoice Theme</button><br><br>
+<button class="b" onclick="openSet('godownCard');renderGodowns()">Godown / Warehouse</button><br><br>
+<button class="b" onclick="openSet('supportCard')">24 Ghante Support - AI + WhatsApp</button><br><br>
+<button class="b" onclick="show('gst')">GST Return - GSTR-1 / GSTR-3B</button><br><br>
+<button class="b" onclick="openSet('themeCard');renderThemePreview()">Invoice Theme</button><br><br>
 <button class="b" onclick="openSet('pinCard')">Login PIN</button><br><br>
 <button class="b" onclick="openSet('backupCard')">Backup</button><br><br>
 <button class="b" onclick="openSet('aiCard')">AI Key Setup</button><br><br>
@@ -187,7 +197,27 @@ button{border-radius:12px}
 <input id="usrName" placeholder="User ka Naam"><input id="usrPhone" placeholder="Mobile">
 <select id="usrRole"><option>Boss / Senior Admin</option><option>Manager / Junior Admin</option><option>Worker</option></select>
 <button class="g" onclick="addUser()">USER ADD KARO</button><div id="userList"></div></div><div class="card" id="themeCard"><h3 style="margin:0">Invoice Theme</h3><p class="small">Invoice ke upar wali patti ka rang chunno. PDF me bhi yahi rang aayega.</p>
-<select id="themeSel" onchange="saveTheme()"><option value="#1e3a8a">Blue</option><option value="#16a34a">Green</option><option value="#7c3aed">Purple</option><option value="#ea580c">Orange</option><option value="#111827">Black</option><option value="#b91c1c">Red</option></select></div>
+<select id="themeSel" onchange="saveTheme()">
+<option value="#1e3a8a">1. Classic Blue</option><option value="#16a34a">2. Green</option>
+<option value="#7c3aed">3. Purple</option><option value="#ea580c">4. Orange</option>
+<option value="#111827">5. Black</option><option value="#b91c1c">6. Red</option>
+<option value="#0f766e">7. Teal</option><option value="#db2777">8. Pink</option>
+<option value="#92400e">9. Brown</option><option value="#475569">10. Grey</option>
+<option value="#1e40af">11. Royal Blue</option><option value="#065f46">12. Dark Green</option>
+<option value="#7f1d1d">13. Maroon</option><option value="#b45309">14. Golden</option></select>
+<div id="themePreview" style="margin-top:10px"></div>
+<p class="small">Upar theme chunno ya neeche rang wale dabbe par dabao. Invoice screen aur PDF dono me yahi rang aayega.</p></div>
+<div class="card" id="godownCard"><h3 style="margin:0">Godown / Warehouse</h3>
+<p class="small">Godown banao, phir Item banate/edit karte waqt chunno ki item kis godown me hai. Item list me godown se filter bhi hoga.</p>
+<input id="godownName" placeholder="Godown ka Naam - jaise Dukaan, Peechhe Wala Godown">
+<button class="g" onclick="addGodown()">GODOWN ADD KARO</button><div id="godownList"></div></div>
+<div class="card" id="supportCard"><h3 style="margin:0">24 Ghante Support</h3>
+<p class="small"><b>Pehle AI se pucho</b> - turant jawab milega, din ho ya raat. Jawab na mile to neeche WhatsApp par agent se baat karo.</p>
+<div id="aiChatBox" style="border:1px solid #ddd;border-radius:10px;padding:10px;min-height:120px;max-height:300px;overflow:auto;background:#f8fafc"></div>
+<input id="aiChatInput" placeholder="Sawal likho - jaise bill kaise banau, backup kaise lu" onkeydown="if(event.key==='Enter')aiSupportAsk()">
+<button class="b" onclick="aiSupportAsk()">AI SE PUCHO</button><br><br>
+<button class="g" style="background:#25D366" onclick="supportWhatsApp()">WHATSAPP PAR AGENT SE BAAT KARO</button>
+<p class="small">WhatsApp par message seedha support number par jayega, har user ki chat alag-alag ayegi, wahi se alag reply milega.</p></div>
 <div class="card" id="pinCard"><h3 style="margin:0">Login PIN</h3><p class="small" id="pinStatus"></p>
 <input id="pinCur" type="password" inputmode="numeric" maxlength="4" placeholder="Purana PIN" style="display:none"><br>
 <input id="pinSet1" type="password" inputmode="numeric" maxlength="4" placeholder="Naya PIN (4 number)"><br><br>
@@ -296,8 +326,10 @@ button{border-radius:12px}
 <div class="row"><div><label>Bechne ka Rate - Sell Rate (Rs)</label><input id="mRate" type="number" placeholder="Sell Rate Rs"></div>
 <div><label>MRP (Rs)</label><input id="mMrp" type="number" placeholder="MRP Rs"></div></div>
 <div class="row"><input id="mHsn" placeholder="HSN"><input id="mStock" type="number" placeholder="Stock Qty"></div>
+<label>Godown / Warehouse</label><select id="mGodown"><option value="">Dukaan (Main)</option></select>
 <button class="g" onclick="saveItem()">SAVE ITEM</button><hr><h3>Item List</h3><input id="itemSearch" onkeyup="render()" placeholder="Item Naam / HSN / Category se search karo">
 <select id="itemCatFilter" onchange="render()"><option value="">All Categories</option></select>
+<select id="itemGodownFilter" onchange="render()"><option value="">Sab Godown</option></select>
 <div class="row"><select id="itemSort" onchange="render()"><option value="az">Item Name A to Z</option><option value="za">Item Name Z to A</option><option value="qlow">Quantity Low to High</option><option value="qhigh">Quantity High to Low</option></select>
 <select id="itemStockFilter" onchange="render()"><option value="">Sab Stock</option><option value="low">Low Stock</option><option value="in">In Stock</option><option value="out">Not in Stock</option></select></div>
 <button class="y sm" onclick="manageCategories()">MANAGE CATEGORIES</button><button class="b sm" style="margin-left:6px" onclick="mergeDuplicateItems()">SAME NAME ITEM MERGE KARO</button><div id="catManager"></div><div class="row" style="margin-top:6px"><button class="b sm" onclick="itemReportPDF(0)">ITEM REPORT PDF</button><button class="g sm" style="background:#25D366" onclick="itemReportPDF(1)">REPORT SHARE</button></div><div id="masterList"></div><div id="itemStatement"></div><hr><h3>Item-wise Profit Report</h3><div id="profitList"></div></div></div>
@@ -428,10 +460,11 @@ function wrap(t,w,size){doc.setFontSize(size||9);return doc.splitTextToSize(Stri
 function cell(x,yy,w,h){doc.rect(x,yy,w,h)}
 function need(h){if(y+h>289){doc.addPage();y=8}}
 /* Upar wali patti */
+try{var _tc=DB.theme||'#1e3a8a';doc.setFillColor(parseInt(_tc.slice(1,3),16),parseInt(_tc.slice(3,5),16),parseInt(_tc.slice(5,7),16));doc.rect(L,y,W,7,'F');doc.setTextColor(255,255,255)}catch(e){}
 cell(L,y,63,7);cell(L+63,y,64,7);cell(L+127,y,63,7);
 T(isGST?'GSTIN : '+(cb.gst||''):'',L+2,y+4.8,8,1);
 T(b.type==='PURCHASE'?'PURCHASE ENTRY':(isGST?'TAX INVOICE':'INVOICE'),L+95,y+5,13,1,'center');
-T((isGST&&b.type!=='PURCHASE')?'Original Copy':'',L+W-2,y+4.8,8,0,'right');y+=7;
+T((isGST&&b.type!=='PURCHASE')?'Original Copy':'',L+W-2,y+4.8,8,0,'right');y+=7;try{doc.setTextColor(0,0,0)}catch(e){}
 /* Business */
 var addrLines=wrap(cb.addr,156,8),bh=Math.max(24,13+addrLines.length*3.6);
 cell(L,y,24,bh);cell(L+24,y,166,bh);
@@ -2534,7 +2567,7 @@ try{ if(window.AndroidFolder&&AndroidFolder.cloudCheck){
 </script>
 
 <script>
-var SET_CARDS=['signSetCard','helpCard','inviteCard','termsSetCard','invSetCard','accSetCard','remindCard','userCard','themeCard','pinCard','backupCard','aiCard','archiveCard','dangerCard'];
+var SET_CARDS=['signSetCard','helpCard','inviteCard','termsSetCard','invSetCard','accSetCard','remindCard','userCard','themeCard','pinCard','backupCard','aiCard','archiveCard','dangerCard','godownCard','supportCard'];
 function openSet(id){
  var list=document.getElementById('setListCard');if(list)list.classList.add('hidden');
  SET_CARDS.forEach(function(c){var e=document.getElementById(c);if(e)e.classList.toggle('hidden',c!==id)});
@@ -2546,5 +2579,193 @@ function closeSet(){
  SET_CARDS.forEach(function(c){var e=document.getElementById(c);if(e)e.classList.add('hidden')});
  var bar=document.getElementById('setBackBar');if(bar)bar.classList.add('hidden');
 }
+</script>
+
+<script>
+/* ===== V83: Theme preview, GSTR, Staff, Godown, AI Support ===== */
+var SUPPORT_WA='919763662707';
+function renderThemePreview(){var box=document.getElementById('themePreview');if(!box)return;
+ var sel=document.getElementById('themeSel');var html='';
+ for(var i=0;i<sel.options.length;i++){var o=sel.options[i];
+  html+='<div onclick="pickTheme(\''+o.value+'\')" style="display:inline-block;width:31%;margin:1%;border-radius:10px;overflow:hidden;border:2px solid '+((DB.theme||'#1e3a8a')===o.value?'#000':'#ddd')+';cursor:pointer;vertical-align:top">'
+  +'<div style="background:'+o.value+';color:#fff;padding:8px 4px;text-align:center;font-weight:bold;font-size:12px">'+esc(curB().name||'BUSINESS')+'</div>'
+  +'<div style="padding:6px;font-size:11px;text-align:center">TAX INVOICE<br>'+esc(o.text)+'</div></div>'}
+ box.innerHTML=html}
+function pickTheme(c){DB.theme=c;var sel=document.getElementById('themeSel');if(sel)sel.value=c;save();renderThemePreview();alert('Invoice Theme Save Ho Gaya')}
+
+/* ---- GSTR-1 / 3B ---- */
+function gstrMonth(){var v=($('gstMonth')||{}).value;if(!v){var d=new Date();v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if($('gstMonth'))$('gstMonth').value=v}return v}
+function gstrBills(type){var m=gstrMonth();return (DB.bills||[]).filter(function(b){return b.biz==DB.curBiz&&b.type===type&&String(b.date||'').slice(0,7)===m&&(+b.gst>0||(b.items||[]).some(function(x){return +x.gst>0}))})}
+function billTaxable(b){return +(b.sub!=null?b.sub:(b.grand-(b.cgst||0)-(b.sgst||0)))||0}
+function billTax(b){return +((b.cgst||0)+(b.sgst||0))||Math.round(billTaxable(b)*(+b.gst||0))/100}
+function renderGSTR1(){var sale=gstrBills('SALE'),m=gstrMonth();
+ var b2b=sale.filter(function(b){return b.pgst}),b2c=sale.filter(function(b){return !b.pgst});
+ function tbl(title,arr){var t=0,x=0,g=0;
+  var rows=arr.map(function(b){t+=billTaxable(b);x+=billTax(b);g+=+b.grand||0;
+   return '<tr><td>'+esc(b.date)+'</td><td>'+esc(b.no)+'</td><td>'+esc(b.party)+'</td><td>'+esc(b.pgst||'-')+'</td><td style="text-align:right">'+billTaxable(b).toFixed(2)+'</td><td style="text-align:center">'+(b.gst||0)+'%</td><td style="text-align:right">'+billTax(b).toFixed(2)+'</td><td style="text-align:right">'+(+b.grand||0).toFixed(2)+'</td></tr>'}).join('');
+  return '<h4>'+title+' ('+arr.length+' bill)</h4><div style="overflow:auto"><table><tr><th>Date</th><th>Invoice No</th><th>Party</th><th>GSTIN</th><th>Taxable</th><th>GST%</th><th>GST Amt</th><th>Total</th></tr>'
+  +(rows||'<tr><td colspan="8">Koi bill nahi</td></tr>')
+  +'<tr><td colspan="4"><b>TOTAL</b></td><td style="text-align:right"><b>'+t.toFixed(2)+'</b></td><td></td><td style="text-align:right"><b>'+x.toFixed(2)+'</b></td><td style="text-align:right"><b>'+g.toFixed(2)+'</b></td></tr></table></div>'}
+ $('gstrResult').innerHTML='<h3>GSTR-1 - '+m+'</h3>'+tbl('B2B - GST wale customer',b2b)+tbl('B2C - Bina GST wale customer',b2c)
+ +'<p class="small">Ye report app ke bill se bani hai. Return bharne se pehle CA se check kara lo.</p>'}
+function renderGSTR3B(){var m=gstrMonth(),sale=gstrBills('SALE'),pur=gstrBills('PURCHASE');
+ function sum(arr,f){return arr.reduce(function(a,b){return a+f(b)},0)}
+ var sTax=sum(sale,billTaxable),sGst=sum(sale,billTax),pTax=sum(pur,billTaxable),pGst=sum(pur,billTax);
+ var net=sGst-pGst;
+ $('gstrResult').innerHTML='<h3>GSTR-3B - '+m+'</h3><table>'
+ +'<tr><td>Sale (Taxable)</td><td style="text-align:right">Rs '+sTax.toFixed(2)+'</td></tr>'
+ +'<tr><td>Sale par GST (dena hai)</td><td style="text-align:right">Rs '+sGst.toFixed(2)+'</td></tr>'
+ +'<tr><td>Purchase (Taxable)</td><td style="text-align:right">Rs '+pTax.toFixed(2)+'</td></tr>'
+ +'<tr><td>Purchase par GST (ITC - milega)</td><td style="text-align:right">Rs '+pGst.toFixed(2)+'</td></tr>'
+ +'<tr><td><b>'+(net>=0?'Sarkar ko dena hai':'ITC bacha hai (agle mahine kaam ayega)')+'</b></td><td style="text-align:right"><b>Rs '+Math.abs(net).toFixed(2)+'</b></td></tr></table>'
+ +'<p class="small">CGST Rs '+(sGst/2).toFixed(2)+' + SGST Rs '+(sGst/2).toFixed(2)+' | Ye hisab app ke bill se hai, return se pehle CA se check kara lo.</p>'}
+function downloadGSTR1Excel(){var m=gstrMonth(),sale=gstrBills('SALE');
+ var rows=sale.map(function(b){return '<tr><td>'+esc(b.date)+'</td><td>'+esc(b.no)+'</td><td>'+esc(b.party)+'</td><td>'+esc(b.pgst||'')+'</td><td>'+(b.pgst?'B2B':'B2C')+'</td><td>'+billTaxable(b).toFixed(2)+'</td><td>'+(b.gst||0)+'</td><td>'+((billTax(b))/2).toFixed(2)+'</td><td>'+((billTax(b))/2).toFixed(2)+'</td><td>'+billTax(b).toFixed(2)+'</td><td>'+(+b.grand||0).toFixed(2)+'</td></tr>'}).join('');
+ var html='<html><head><meta charset="utf-8"></head><body><h3>'+esc(curB().name)+' - GSTR-1 - '+m+'</h3>'
+ +'<table border="1"><tr><th>Date</th><th>Invoice No</th><th>Party</th><th>GSTIN</th><th>Type</th><th>Taxable Value</th><th>GST %</th><th>CGST</th><th>SGST</th><th>Total GST</th><th>Invoice Value</th></tr>'+rows+'</table></body></html>';
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel'}));
+ a.download='GSTR1_'+m+'.xls';document.body.appendChild(a);a.click();a.remove();
+ alert('GSTR-1 Excel download ho gayi. Ye file CA ko WhatsApp/Email se bhej do.')}
+function gstrCAWhatsApp(){var m=gstrMonth(),sale=gstrBills('SALE');
+ var t=sale.reduce(function(a,b){return a+billTaxable(b)},0),x=sale.reduce(function(a,b){return a+billTax(b)},0);
+ var txt='Namaste, '+curB().name+' ki GSTR-1 report '+m+' ke liye.\nTotal GST Sale Bill: '+sale.length+'\nTaxable: Rs '+t.toFixed(2)+'\nGST: Rs '+x.toFixed(2)+'\nExcel file alag se bhej raha hu (app se download ki hai).';
+ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}
+
+/* ---- Godown ---- */
+function godowns(){if(!Array.isArray(DB.godowns))DB.godowns=[];return DB.godowns.filter(function(g){return g.biz==DB.curBiz})}
+function addGodown(){var n=$('godownName').value.trim();if(!n)return alert('Godown ka naam daalo');
+ if(godowns().some(function(g){return g.name.toLowerCase()===n.toLowerCase()}))return alert('Ye godown pehle se hai');
+ if(!Array.isArray(DB.godowns))DB.godowns=[];
+ DB.godowns.push({biz:DB.curBiz,name:n});$('godownName').value='';save();renderGodowns();fillGodownSelects();alert('Godown jud gaya: '+n)}
+function deleteGodown(i){if(confirm('Ye godown hatana hai? Item delete nahi honge.')){DB.godowns.splice(i,1);save();renderGodowns();fillGodownSelects()}}
+function renderGodowns(){var box=$('godownList');if(!box)return;
+ var list=godowns();
+ box.innerHTML=('<div class="it"><b>Dukaan (Main)</b><br><span class="small">Item: '+(DB.item||[]).filter(function(x){return x.biz==DB.curBiz&&!x.godown}).length+'</span></div>')
+ +list.map(function(g){var i=DB.godowns.indexOf(g);
+  var cnt=(DB.item||[]).filter(function(x){return x.biz==DB.curBiz&&x.godown===g.name}).length;
+  var stk=(DB.item||[]).filter(function(x){return x.biz==DB.curBiz&&x.godown===g.name}).reduce(function(a,x){return a+(+x.stock||0)},0);
+  return '<div class="it"><b>'+esc(g.name)+'</b><br><span class="small">Item: '+cnt+' | Kul Stock: '+stk+'</span><br><button class="r sm" onclick="deleteGodown('+i+')">HATAO</button></div>'}).join('')}
+function fillGodownSelects(){var opts='<option value="">Dukaan (Main)</option>'+godowns().map(function(g){return '<option>'+esc(g.name)+'</option>'}).join('');
+ var a=$('mGodown');if(a){var v=a.value;a.innerHTML=opts;a.value=v}
+ var f=$('itemGodownFilter');if(f){var v2=f.value;f.innerHTML='<option value="">Sab Godown</option>'+opts;f.value=v2}}
+/* item save/edit me godown jodo, purana function waise hi chalega */
+(function(){var _saveItem=window.saveItem,_editItem=window.editItem;
+ window.saveItem=function(){var before=(DB.item||[]).length;var g=($('mGodown')||{}).value||'';
+  _saveItem();
+  /* save ke baad jo item bana/badla usme godown lagao */
+  var nm=null;try{nm=null}catch(e){}
+  if((DB.item||[]).length>before){DB.item[DB.item.length-1].godown=g;save()}
+  else if(window._lastEditItemIdx!=null&&DB.item[window._lastEditItemIdx]){DB.item[window._lastEditItemIdx].godown=g;save()}
+  fillGodownSelects()};
+ window.editItem=function(i){window._lastEditItemIdx=i;_editItem(i);fillGodownSelects();
+  var a=$('mGodown');if(a)a.value=(DB.item[i]&&DB.item[i].godown)||''};
+})();
+
+/* ---- Staff / Manager / Worker ---- */
+function curUser(){if(!DB.currentUser)return null;
+ return (DB.users||[]).find(function(u){return u.biz==DB.curBiz&&u.name===DB.currentUser})||null}
+function roleOf(){var u=curUser();if(!u)return 'Boss';
+ if(/Boss/.test(u.role))return 'Boss';if(/Manager/.test(u.role))return 'Manager';return 'Worker'}
+function canDo(what){var r=roleOf(),u=curUser();
+ if(r==='Boss')return true;
+ if(what==='deleteBiz')return false;
+ if(r==='Manager')return true;
+ /* Worker */
+ if(what==='setting'||what==='backup'||what==='danger')return false;
+ if(what==='editBill')return !!(u&&u.canEdit);
+ if(what==='deleteBill')return !!(u&&u.canDelete);
+ return true}
+(function(){var _del=window.deleteBill,_edit=window.editBill,_delBiz=window.deleteBiz;
+ window.deleteBill=function(){if(!canDo('deleteBill'))return alert('Worker ko bill delete karne ki permission nahi hai. Manager se bolo.');_del()};
+ window.editBill=function(){if(!canDo('editBill'))return alert('Worker ko bill edit karne ki permission nahi hai. Manager se bolo.');_edit()};
+ if(_delBiz)window.deleteBiz=function(){if(!canDo('deleteBiz'))return alert('Company delete sirf Boss kar sakta hai.');_delBiz()};
+})();
+function staffLogin(){var sel=$('staffSel'),pin=$('staffPin');if(!sel||!sel.value)return alert('Pehle user chunno');
+ var u=(DB.users||[]).find(function(x){return x.biz==DB.curBiz&&x.name===sel.value});
+ if(!u)return alert('User nahi mila');
+ if(u.pin&&pin.value!==u.pin)return alert('PIN galat hai');
+ DB.currentUser=u.name;save();applyRole();renderStaffBox();
+ alert('Login ho gaya: '+u.name+' ('+u.role+')')}
+function staffLogout(){DB.currentUser='';save();applyRole();renderStaffBox();alert('Staff logout ho gaya. Ab Boss mode hai.')}
+function applyRole(){var r=roleOf();
+ /* Worker ko Setting ka button hi mat dikhao */
+ document.querySelectorAll('button').forEach(function(b){
+  var oc=b.getAttribute('onclick')||'';
+  if(oc.indexOf("show('setting')")>=0)b.style.display=(r==='Worker')?'none':''});
+}
+function renderStaffBox(){var box=$('staffBox');if(!box)return;
+ var list=(DB.users||[]).filter(function(u){return u.biz==DB.curBiz});
+ var u=curUser();
+ box.innerHTML='<hr><h4>Staff Login</h4>'
+ +(u?'<p class="small">Abhi login: <b>'+esc(u.name)+'</b> ('+esc(u.role)+')</p><button class="r sm" onclick="staffLogout()">STAFF LOGOUT</button>'
+ :'<p class="small">Abhi Boss mode hai (sab permission). Kaam wala apna naam chun kar PIN dale.</p>')
+ +'<select id="staffSel"><option value="">User Chunno</option>'+list.map(function(x){return '<option>'+esc(x.name)+'</option>'}).join('')+'</select>'
+ +'<input id="staffPin" type="password" inputmode="numeric" maxlength="4" placeholder="4 number PIN">'
+ +'<button class="b" onclick="staffLogin()">STAFF LOGIN KARO</button>'
+ +'<p class="small"><b>Boss:</b> sab kuch, company delete bhi.<br><b>Manager:</b> sab kuch, company delete nahi, Worker bana sakta hai.<br><b>Worker:</b> bill banana, edit/delete sirf permission ho to. Setting nahi khulegi.</p>'}
+/* user add me PIN + permission */
+(function(){var _add=window.addUser;
+ window.addUser=function(){var r=roleOf();
+  if(r==='Worker')return alert('Worker user nahi bana sakta.');
+  var role=($('usrRole')||{}).value||'';
+  if(r==='Manager'&&/Boss/.test(role))return alert('Manager Boss nahi bana sakta, sirf Worker/Manager bana sakta hai.');
+  var before=(DB.users||[]).length;_add();
+  if((DB.users||[]).length>before){var u=DB.users[DB.users.length-1];
+   u.pin=(($('usrPin')||{}).value||'').trim();
+   u.canEdit=!!(($('usrCanEdit')||{}).checked);
+   u.canDelete=!!(($('usrCanDelete')||{}).checked);
+   save();renderUsers();renderStaffBox()}};
+ var _ru=window.renderUsers;
+ window.renderUsers=function(){_ru();renderStaffBox()};
+})();
+
+/* ---- AI Support + WhatsApp ---- */
+function aiChatAdd(who,txt){var box=$('aiChatBox');if(!box)return;
+ box.innerHTML+='<div style="margin:6px 0;text-align:'+(who==='me'?'right':'left')+'"><span style="display:inline-block;padding:8px 10px;border-radius:12px;background:'+(who==='me'?'#1e3a8a':'#e2e8f0')+';color:'+(who==='me'?'#fff':'#111')+';max-width:88%">'+esc(txt).replace(/\n/g,'<br>')+'</span></div>';
+ box.scrollTop=box.scrollHeight}
+var AI_FAQ=[
+ [/bill|invoice|sale/i,'Bill banane ke liye: neeche + NEW SALE INVOICE dabao, party chunno, item add karo, serial hai to scan karo, phir SAVE karo. PDF aur WhatsApp button bill khulne par ayega.'],
+ [/backup|data.*(gaya|ud|kho)|phone badal/i,'Backup ke liye: Setting > Backup > BACKUP DOWNLOAD dabao, file Download folder me save hogi. Google Drive Backup bhi wahi hai. Naye phone me BACKUP RESTORE se wahi file chunno.'],
+ [/gst|gstr|return|ca\b/i,'GST ke liye: GST Report page me mahina chunno. GSTR-1 DEKHO se B2B/B2C list ayegi, GSTR-1 EXCEL DOWNLOAD se CA wali file banegi, GSTR-3B me dena hai ya ITC bacha hai wo dikhega.'],
+ [/serial|barcode|scan/i,'Serial dhundne ke liye: Serial page me number likho ya CAMERA SE SCAN KARO dabao. Bill banate waqt bhi serial scan hota hai.'],
+ [/udhari|khata|paisa.*baki|collect/i,'Udhari ke liye bill me payment Udhari rakho. Paisa mile to Receipt banao. Khata page me kis ka kitna baki hai dikhega.'],
+ [/theme|design|rang|color/i,'Invoice design badalne ke liye: Setting > Invoice Theme, waha 14 theme hai. Rang wale dabbe par dabate hi save ho jayega, PDF me bhi wahi rang ayega.'],
+ [/signature|sign/i,'Signature ke liye: Business page me signature photo lagao. Setting > Signature Settings me Sale/Purchase/Quotation/Challan ka alag-alag ON/OFF hai.'],
+ [/godown|warehouse|stock/i,'Godown ke liye: Setting > Godown / Warehouse me godown banao. Phir Item edit karke godown chunno. Item list me godown se filter hoga.'],
+ [/staff|worker|manager|user|permission/i,'Staff ke liye: Setting > Manage User me naam, role aur PIN dalo. Worker ko bill edit/delete ki permission wahi se do. Staff wahi se login karega.'],
+ [/pin|lock|password/i,'PIN ke liye: Setting > Login PIN me 4 number ka PIN banao. App khulne par PIN mangega.'],
+ [/delete.*bill|bill.*delete|galti/i,'Galti se bill delete ho jaye to: Invoices page ke neeche Delete Hue Invoice me WAPAS LAO dabao, bill wapas aa jayega.'],
+ [/print|pdf|whatsapp.*bill/i,'Bill kholo, waha PRINT, PDF aur WhatsApp button hai. PRINT se printer par niklega, WhatsApp se customer ko PDF jayega.'],
+ [/quotation|estimate|challan/i,'Quotation ke liye Quotation page, Challan/Order ke liye Challan/Order page hai. Dono ka PDF aur WhatsApp share hota hai.'],
+ [/cheque/i,'Cheque ke liye bill me payment Cheque rakho, number aur date dalo. Date aane par alert ayega, Clear/Bounce wahi se karo.'],
+ [/licence|license|trial|plan|price|daam|khareed/i,'Plan aur licence ke liye WhatsApp par agent se baat karo, neeche wala hara button dabao.'],
+ [/namaste|hello|hi\b|hey/i,'Namaste! Main KASHVI BILLBOOK ka AI support hu. Bill, backup, GST, serial, udhari - jo puchna hai likho.']
+];
+function aiSupportAsk(){var inp=$('aiChatInput');var q=(inp.value||'').trim();if(!q)return;
+ aiChatAdd('me',q);inp.value='';
+ for(var i=0;i<AI_FAQ.length;i++){if(AI_FAQ[i][0].test(q)){aiChatAdd('ai',AI_FAQ[i][1]);return}}
+ aiChatAdd('ai','Ye sawal mujhe samajh nahi aaya. Neeche WHATSAPP PAR AGENT SE BAAT KARO dabao, agent jawab dega. Ya sawal dusre shabdo me likho - jaise bill, backup, GST, serial, udhari.')}
+function supportWhatsApp(){var q=(($('aiChatInput')||{}).value||'').trim();
+ var txt='Namaste, KASHVI BILLBOOK support chahiye.'+(q?'\nMera sawal: '+q:'')+'\nBusiness: '+(curB().name||'');
+ window.open('https://wa.me/'+SUPPORT_WA+'?text='+encodeURIComponent(txt),'_blank')}
+
+/* page khulne par taiyari */
+(function(){var _show=window.show;
+ window.show=function(p){_show(p);
+  try{if(p==='item')fillGodownSelects();
+   if(p==='setting'){renderThemePreview();renderGodowns();renderStaffBox();
+    var box=$('aiChatBox');if(box&&!box.innerHTML)aiChatAdd('ai','Namaste! Main AI support hu, 24 ghante hazir. Sawal likho, turant jawab dunga.')}
+  }catch(e){}};
+ /* user form me PIN + permission dabbe jodo */
+ try{var uc=$('userCard');
+  if(uc&&!$('usrPin')){var d=document.createElement('div');
+   d.innerHTML='<input id="usrPin" type="password" inputmode="numeric" maxlength="4" placeholder="User ka 4 number PIN">'
+   +'<label style="display:block;margin:6px 0"><input type="checkbox" id="usrCanEdit" style="width:auto"> Worker ko bill EDIT karne do</label>'
+   +'<label style="display:block;margin:6px 0"><input type="checkbox" id="usrCanDelete" style="width:auto"> Worker ko bill DELETE karne do</label>'
+   +'<div id="staffBox"></div>';
+   var list=$('userList');uc.insertBefore(d,list)}
+ }catch(e){}
+ try{fillGodownSelects();applyRole()}catch(e){}
+})();
 </script>
 </body></html>
