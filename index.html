@@ -2434,7 +2434,7 @@ function appRefresh(){
 <h2 style="color:#1e3a8a;margin:0">KASHVI BILLBOOK</h2>
 <p class="small">Apne Gmail se login karo.<br>Data mobile, laptop sab jagah ek jaisa dikhega.</p>
 <button class="g" onclick="cloudLogin()">Gmail se Login Karo</button><br><br>
-<button class="y" onclick="demoLogin()">Demo Dekho (bina login)</button>
+<button class="y" onclick="demoLogin()">Demo Dekho (bina login)</button><br><br> <button id="apkDlBtn" onclick="downloadApkFromWeb()" style="width:100%;padding:15px;font-size:17px;font-weight:bold;background:#16a34a;color:#fff;border:0;border-radius:12px">&#11015; APK DOWNLOAD KARO</button> <p class="small" id="apkDlNote" style="margin:6px 0 0">Mobile par app lagana hai to ye dabao. 1 Mahina FREE Trial</p>
 <hr><p class="small"><b>Staff ho?</b> Gmail mat dalo. Dukaan ka code aur apna PIN dalo.</p>
 <input id="shopCodeIn" placeholder="Dukaan Code (jaise KCS-4521)" style="text-align:center;text-transform:uppercase">
 <input id="shopPinIn" type="password" inputmode="numeric" maxlength="4" placeholder="Apna 4 number PIN" style="text-align:center">
@@ -3898,6 +3898,12 @@ function downloadNewVersion(){
  if(window.AndroidFolder){location.href=url;return}
  window.open(url,'_blank');
 }
+function downloadApkFromWeb(){
+ location.href='https://github.com/pritamcctvservices/KASHVI/releases/download/V112/KASHVI-BILLBOOK-V112.apk';
+}
+/* APK ke andar ye button nahi dikhega, sirf website par dikhega */
+if(window.AndroidFolder){var _ab=document.getElementById('apkDlBtn');if(_ab)_ab.style.display='none';
+ var _an=document.getElementById('apkDlNote');if(_an)_an.style.display='none'}
 /* app khulne ke 3.5 second baad apne aap check */
 setTimeout(function(){checkNewVersion(false)},3500);
 </script>
