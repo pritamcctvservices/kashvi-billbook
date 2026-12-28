@@ -1,5 +1,6 @@
 {
  "version": 115,
- "apk": "https://github.com/pritamcctvservices/KASHVI/releases/download/V115/KASHVI-BILLBOOK-V115.apk",
- "note": "6 galti fix: Opening stock, Credit Udhari, Payment statement, Help personal, Godown statement, Item full statement"
+ "message": "Nayi suvidha aayi hai. Update kar lo.",
+ "apkUrl": "https://github.com/pritamcctvservices/KASHVI/releases/download/V115/KASHVI-BILLBOOK-V115.apk",
+ "force": false
 }
