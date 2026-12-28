@@ -2701,132 +2701,7 @@ function renderGSTR3B(){var m=gstrMonth(),sale=gstrBills('SALE'),pur=gstrBills('
 function downloadGSTR1Excel(){var m=gstrMonth(),sale=gstrBills('SALE');
  var rows=sale.map(function(b){return '<tr><td>'+esc(b.date)+'</td><td>'+esc(b.no)+'</td><td>'+esc(b.party)+'</td><td>'+esc(b.pgst||'')+'</td><td>'+(b.pgst?'B2B':'B2C')+'</td><td>'+billTaxable(b).toFixed(2)+'</td><td>'+(b.gst||0)+'</td><td>'+((billTax(b))/2).toFixed(2)+'</td><td>'+((billTax(b))/2).toFixed(2)+'</td><td>'+billTax(b).toFixed(2)+'</td><td>'+(+b.grand||0).toFixed(2)+'</td></tr>'}).join('');
  var html='<html><head><meta charset="utf-8"></head><body><h3>'+esc(curB().name)+' - GSTR-1 - '+m+'</h3>'
- +'<table border="1"><tr><th>Date</th><th>Invoice No</th><th>Party</th><th>GSTIN</th><th>Type</th><th>Taxable Value</th><th>GST %</th><th>CGST</th><th>SGST</th><th>Total GST</th><th>Invoice Value</th></tr>'+rows+'</table>
-<script>
-/* ===== V115 : 6 GALTI FIX ===== */
-function v115NormPay(v){v=String(v||'').trim();return (v==='Credit'||v==='credit'||v==='Udhari')?'Udhari':v}
-function v115FixData(){var ch=false;
- (DB.bills||[]).forEach(function(b){var n=v115NormPay(b.pay);if(n!==b.pay){b.pay=n;ch=true}});
- (DB.receipts||[]).forEach(function(r){var n=v115NormPay(r.mode||r.pay);if(r.mode&&n!==r.mode){r.mode=n;ch=true}});
- document.querySelectorAll('option').forEach(function(o){var t=(o.textContent||'').trim();
-  if(t==='Credit'||t==='Udhari'||t==='Credit (Udhari)'){o.value='Udhari';o.textContent='Credit (Udhari)'}});
- return ch}
-(function(){var _save=window.save;if(_save)window.save=function(){v115FixData();return _save.apply(this,arguments)};
- var _render=window.render;if(_render)window.render=function(){if(v115FixData()){try{localStorage.setItem('KASHVI_V4',JSON.stringify(DB))}catch(e){}}var r=_render.apply(this,arguments);v115FixData();return r}})();
-setInterval(v115FixData,1500);setTimeout(function(){if(v115FixData()){try{save();render()}catch(e){}}},800);
-/* Help = personal number only */
-window.helpWhatsApp=function(){var txt='Namaste, KASHVI BILLBOOK me madad chahiye.';
- if(window.openWhatsApp){openWhatsApp('918237103286',txt);return}
- window.open('https://wa.me/918237103286?text='+encodeURIComponent(txt),'_blank')};
-/* Opening stock wala itemCalc */
-window.itemCalc=function(name,master){var pin=0,sout=0,lastP=0,lastS=0;
- itemRows(name).forEach(function(r){if(r.type==='PURCHASE'){pin+=r.qty;lastP=r.rate}if(r.type==='SALE'){sout+=r.qty;lastS=r.rate}});
- var opening=(master&&+master.stock)||0;
- return{buy:(master&&+master.buy)||lastP,sell:(master&&+master.rate)||lastS,mrp:(master&&+master.mrp)||0,
- opening:opening,pin:pin,sout:sout,bal:opening+pin-sout}};
-/* Item statement me opening */
-(function(){var _o=window.openItemStatement;window.openItemStatement=function(name){_o(name);
- var m=(DB.item||[]).find(function(x){return x.biz==DB.curBiz&&itemKey(x.name)===itemKey(name)});
- var opening=(m&&+m.stock)||0;var box=$('itemStatement');if(!box)return;
- var d=document.createElement('div');d.className='it';d.style.border='2px solid #16a34a';
- d.innerHTML='<b>Opening Stock: '+opening+'</b><br><span class="small">Bacha = Opening + Purchase - Sale</span>';
- box.insertBefore(d,box.children[2]||null)}})();
-/* 6. Item List Full Statement */
-function v115ItemRows(){var names=allItemNames();
- var q=(($('itemSearch')||{}).value||'').toLowerCase(),cat=(($('itemCatFilter')||{}).value||''),
- gd=(($('itemGodownFilter')||{}).value||''),sf=(($('itemStockFilter')||{}).value||'');
- return Object.keys(names).sort().map(function(n){var m=names[n],c=itemCalc(n,m);
-  return{name:n,m:m,c:c,godown:(m&&m.godown)||'Dukaan (Main)',cat:(m&&m.cat)||'',hsn:(m&&m.hsn)||'',unit:(m&&m.unit)||''}})
- .filter(function(r){if(q&&!(r.name.toLowerCase().includes(q)||r.hsn.toLowerCase().includes(q)||r.cat.toLowerCase().includes(q)))return false;
-  if(cat&&r.cat!==cat)return false;if(gd!==''&&((r.m&&r.m.godown)||'')!==gd)return false;
-  var low=(r.m&&+r.m.low)||2;if(sf==='low'&&!(r.c.bal>0&&r.c.bal<=low))return false;
-  if(sf==='in'&&!(r.c.bal>0))return false;if(sf==='out'&&r.c.bal>0)return false;return true})}
-window.itemReportPDF=function(share){var rows=v115ItemRows();
- if(!rows.length)return alert('Filter me koi item nahi hai');
- var totBal=0,totVal=0,low=0,out=0;
- var body=rows.map(function(r){var val=Math.round(r.c.bal*r.c.buy);totBal+=r.c.bal;totVal+=val;
-  var l=(r.m&&+r.m.low)||2;if(r.c.bal<=0)out++;else if(r.c.bal<=l)low++;
-  return[r.name+(r.cat?' ('+r.cat+')':'')+(r.hsn?' HSN '+r.hsn:''),r.godown,r.c.opening,r.c.pin,r.c.sout,
-   r.c.bal+' '+r.unit,r.c.buy||'-',r.c.sell||'-','Rs '+val,(r.c.buy&&r.c.sell)?('Rs '+(r.c.sell-r.c.buy)):'-']});
- reportOut(share,curB().name+'-Item-Full-Statement-'+todayStr()+'.pdf',curB().name+'/Report','',
- curB().name+' Item Full Statement - '+rows.length+' item',
- function(){return makeReportPDF('ITEM FULL STATEMENT',
-  [['Date',todayStr()],['Kul Item',rows.length],['Kul Bacha Stock',totBal],['Stock ki Kul Keemat','Rs '+totVal],
-   ['Low Stock',low+' item'],['Khatm (0 stock)',out+' item']],
-  ['Item','Godown','Opening','Aaya','Gaya','Bacha','Kharid','Bechna','Keemat','Profit'],
-  [42,20,14,12,12,16,16,16,22,20],body,'Rs '+totVal,'','Bacha = Opening + Purchase - Sale. Keemat = Bacha x Kharid Rate')})};
-/* 3. Payment Method Statement */
-function v115PayData(){var mon=($('pmMonth')||{}).value||'',method=($('pmMethod')||{}).value||'Cheque',
- type=($('pmType')||{}).value||'',rows=[];
- (DB.bills||[]).forEach(function(b){if(b.biz!=DB.curBiz)return;if(type&&b.type!==type)return;
-  if(mon&&String(b.date||'').slice(0,7)!==mon)return;if(v115NormPay(b.pay)!==method)return;
-  rows.push({date:b.date,kind:b.type+' Bill',no:b.no,party:b.party,amt:+b.grand||0,
-   extra:b.chequeNo?('Cheque '+b.chequeNo+(b.chequeDate?' | '+b.chequeDate:'')):''})});
- (DB.receipts||[]).forEach(function(r){if(r.biz!=DB.curBiz)return;
-  var rt=(r.type==='SUPPLIER'||r.type==='VENDOR')?'PURCHASE':'SALE';if(type&&rt!==type)return;
-  if(mon&&String(r.date||'').slice(0,7)!==mon)return;if(v115NormPay(r.mode||r.pay)!==method)return;
-  rows.push({date:r.date,kind:rt==='SALE'?'Receipt (mila)':'Receipt (diya)',no:r.no,party:r.party,amt:+r.amt||0,
-   extra:r.chequeNo?('Cheque '+r.chequeNo+(r.chequeDate?' | '+r.chequeDate:'')):''})});
- rows.sort(function(a,b){return String(a.date)<String(b.date)?-1:1});return{rows:rows,mon:mon,method:method,type:type}}
-window.v115PayShow=function(){var d=v115PayData(),tot=d.rows.reduce(function(a,r){return a+r.amt},0);
- $('pmResult').innerHTML='<div class="it" style="border:2px solid #16a34a"><b>'+esc(d.method)+' - Kul Rs '+tot+'</b> | '+d.rows.length+' entry'+(d.mon?' | Month '+d.mon:'')+'</div>'
- +d.rows.map(function(r){return '<div class="it"><b>'+esc(r.no)+'</b> ['+esc(r.kind)+'] '+r.date+'<br>'+esc(r.party)+' - <b>Rs '+r.amt+'</b>'+(r.extra?'<br><span class="small">'+esc(r.extra)+'</span>':'')+'</div>'}).join('')
- +(d.rows.length?'':'<div class="it">Is month me '+esc(d.method)+' ki koi entry nahi</div>')};
-window.v115PayPDF=function(share){var d=v115PayData();if(!d.rows.length)return alert('Koi entry nahi hai');
- var tot=d.rows.reduce(function(a,r){return a+r.amt},0);
- reportOut(share,curB().name+'-'+d.method+'-Statement.pdf',curB().name+'/Report','',
- curB().name+' '+d.method+' Statement Rs '+tot,
- function(){return makeReportPDF(d.method.toUpperCase()+' STATEMENT',
-  [['Month',d.mon||'Sab'],['Payment Method',d.method],['Type',d.type||'SALE + PURCHASE'],['Kul Entry',d.rows.length]],
-  ['Date','Type','No.','Party','Detail','Amount'],[24,32,32,42,32,28],
-  d.rows.map(function(r){return[r.date,r.kind,r.no,r.party,r.extra,'Rs '+r.amt]}),'Rs '+tot,'','')})};
-/* 5. Godown Statement */
-function v115GodownData(){var gd=($('gsGodown')||{}).value||'',mon=($('gsMonth')||{}).value||'';
- var rows=v115ItemRowsAll().filter(function(r){return ((r.m&&r.m.godown)||'')===gd});
- rows.forEach(function(r){r.aaya=0;r.gaya=0;itemRows(r.name).forEach(function(x){
-   if(mon&&String(x.date||'').slice(0,7)!==mon)return;
-   if(x.type==='PURCHASE')r.aaya+=x.qty;if(x.type==='SALE')r.gaya+=x.qty})});
- return{rows:rows,gd:gd||'Dukaan (Main)',mon:mon}}
-function v115ItemRowsAll(){var names=allItemNames();return Object.keys(names).sort().map(function(n){
- var m=names[n];return{name:n,m:m,c:itemCalc(n,m),unit:(m&&m.unit)||''}})}
-window.v115GodownShow=function(){var d=v115GodownData(),tb=0,tv=0;
- var html=d.rows.map(function(r){var val=Math.round(r.c.bal*r.c.buy);tb+=r.c.bal;tv+=val;
-  return '<div class="it"><b>'+esc(r.name)+'</b><br><span class="small">Opening '+r.c.opening+' | Aaya '+r.aaya+' | Gaya '+r.gaya+' | <b>Bacha '+r.c.bal+' '+esc(r.unit)+'</b><br>Kharid Rs '+r.c.buy+' | Bechna Rs '+r.c.sell+' | Keemat Rs '+val+'</span></div>'}).join('');
- $('gsResult').innerHTML='<div class="it" style="border:2px solid #7c3aed"><b>'+esc(d.gd)+'</b> | Item '+d.rows.length+' | Kul Bacha '+tb+' | Kul Keemat Rs '+tv+(d.mon?' | Aaya/Gaya month '+d.mon:'')+'</div>'+(html||'<div class="it">Is godown me koi item nahi</div>')};
-window.v115GodownPDF=function(share){var d=v115GodownData();if(!d.rows.length)return alert('Is godown me koi item nahi');
- var tb=0,tv=0,body=d.rows.map(function(r){var val=Math.round(r.c.bal*r.c.buy);tb+=r.c.bal;tv+=val;
-  return[r.name,r.c.opening,r.aaya,r.gaya,r.c.bal+' '+r.unit,r.c.buy||'-',r.c.sell||'-','Rs '+val]});
- reportOut(share,curB().name+'-Godown-'+d.gd+'-Statement.pdf',curB().name+'/Report','',
- curB().name+' Godown Statement '+d.gd,
- function(){return makeReportPDF('GODOWN STATEMENT',
-  [['Godown',d.gd],['Month (Aaya/Gaya)',d.mon||'Sab'],['Kul Item',d.rows.length],['Kul Bacha',tb]],
-  ['Item','Opening','Aaya','Gaya','Bacha','Kharid','Bechna','Keemat'],[52,20,16,16,22,20,20,24],
-  body,'Rs '+tv,'','Bacha = Opening + Kul Purchase - Kul Sale')})};
-/* Naye card lagao */
-function v115Inject(){v115FixData();
- var hisab=$('p-hisab');
- if(hisab&&!$('pmCard')){var c=document.createElement('div');c.className='card';c.id='pmCard';
-  c.innerHTML='<h3>Payment Method Statement</h3><div class="small">Cheque / Cash / UPI se is month kitna mila ya diya</div>'
-  +'<label>Month</label><input id="pmMonth" type="month">'
-  +'<div class="row"><select id="pmMethod"><option>Cheque</option><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option value="Udhari">Credit (Udhari)</option></select>'
-  +'<select id="pmType"><option value="">SALE + PURCHASE</option><option value="SALE">SALE (mila)</option><option value="PURCHASE">PURCHASE (diya)</option></select></div>'
-  +'<button class="g" onclick="v115PayShow()">STATEMENT DIKHAO</button>'
-  +'<div class="row" style="margin-top:6px"><button class="b sm" onclick="v115PayPDF(0)">PDF</button><button class="g sm" style="background:#25D366" onclick="v115PayPDF(1)">WHATSAPP SHARE</button></div><div id="pmResult"></div>';
-  hisab.insertBefore(c,hisab.firstChild);
-  var pm=$('pmMonth');if(pm)pm.value=todayStr().slice(0,7)}
- var gc=$('godownCard');
- if(gc&&!$('gsCard')){var g=document.createElement('div');g.id='gsCard';
-  g.innerHTML='<hr><h3>Godown Statement</h3><label>Godown</label><select id="gsGodown"></select>'
-  +'<label>Month (Aaya/Gaya ke liye, khali = sab)</label><input id="gsMonth" type="month">'
-  +'<button class="g" onclick="v115GodownShow()">GODOWN STATEMENT DIKHAO</button>'
-  +'<div class="row" style="margin-top:6px"><button class="b sm" onclick="v115GodownPDF(0)">PDF</button><button class="g sm" style="background:#25D366" onclick="v115GodownPDF(1)">WHATSAPP SHARE</button></div><div id="gsResult"></div>';
-  gc.appendChild(g)}
- var gs=$('gsGodown');
- if(gs){var cur=gs.value;var opts='<option value="">Dukaan (Main)</option>'+((typeof godowns==='function')?godowns().map(function(x){return '<option>'+esc(x.name)+'</option>'}).join(''):'');
-  if(gs.innerHTML!==opts){gs.innerHTML=opts;gs.value=cur}}}
-setInterval(v115Inject,1200);setTimeout(v115Inject,600);
-</script>
-</body></html>';
+ +'<table border="1"><tr><th>Date</th><th>Invoice No</th><th>Party</th><th>GSTIN</th><th>Type</th><th>Taxable Value</th><th>GST %</th><th>CGST</th><th>SGST</th><th>Total GST</th><th>Invoice Value</th></tr>'+rows+'</table></body></html>';
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel'}));
  a.download='GSTR1_'+m+'.xls';document.body.appendChild(a);a.click();a.remove();
  alert('GSTR-1 Excel download ho gayi. Ye file CA ko WhatsApp/Email se bhej do.')}
@@ -3342,132 +3217,7 @@ function balanceSheetPDF(share){
 function balanceSheetExcel(){
  var bs=renderBalanceSheet();
  var rows=bsRows(bs).map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>'}).join('');
- var html='<html><head><meta charset="utf-8"></head><body><h3>'+esc(curB().name)+' Balance Sheet '+bs.upto+'</h3><table border="1">'+rows+'</table>
-<script>
-/* ===== V115 : 6 GALTI FIX ===== */
-function v115NormPay(v){v=String(v||'').trim();return (v==='Credit'||v==='credit'||v==='Udhari')?'Udhari':v}
-function v115FixData(){var ch=false;
- (DB.bills||[]).forEach(function(b){var n=v115NormPay(b.pay);if(n!==b.pay){b.pay=n;ch=true}});
- (DB.receipts||[]).forEach(function(r){var n=v115NormPay(r.mode||r.pay);if(r.mode&&n!==r.mode){r.mode=n;ch=true}});
- document.querySelectorAll('option').forEach(function(o){var t=(o.textContent||'').trim();
-  if(t==='Credit'||t==='Udhari'||t==='Credit (Udhari)'){o.value='Udhari';o.textContent='Credit (Udhari)'}});
- return ch}
-(function(){var _save=window.save;if(_save)window.save=function(){v115FixData();return _save.apply(this,arguments)};
- var _render=window.render;if(_render)window.render=function(){if(v115FixData()){try{localStorage.setItem('KASHVI_V4',JSON.stringify(DB))}catch(e){}}var r=_render.apply(this,arguments);v115FixData();return r}})();
-setInterval(v115FixData,1500);setTimeout(function(){if(v115FixData()){try{save();render()}catch(e){}}},800);
-/* Help = personal number only */
-window.helpWhatsApp=function(){var txt='Namaste, KASHVI BILLBOOK me madad chahiye.';
- if(window.openWhatsApp){openWhatsApp('918237103286',txt);return}
- window.open('https://wa.me/918237103286?text='+encodeURIComponent(txt),'_blank')};
-/* Opening stock wala itemCalc */
-window.itemCalc=function(name,master){var pin=0,sout=0,lastP=0,lastS=0;
- itemRows(name).forEach(function(r){if(r.type==='PURCHASE'){pin+=r.qty;lastP=r.rate}if(r.type==='SALE'){sout+=r.qty;lastS=r.rate}});
- var opening=(master&&+master.stock)||0;
- return{buy:(master&&+master.buy)||lastP,sell:(master&&+master.rate)||lastS,mrp:(master&&+master.mrp)||0,
- opening:opening,pin:pin,sout:sout,bal:opening+pin-sout}};
-/* Item statement me opening */
-(function(){var _o=window.openItemStatement;window.openItemStatement=function(name){_o(name);
- var m=(DB.item||[]).find(function(x){return x.biz==DB.curBiz&&itemKey(x.name)===itemKey(name)});
- var opening=(m&&+m.stock)||0;var box=$('itemStatement');if(!box)return;
- var d=document.createElement('div');d.className='it';d.style.border='2px solid #16a34a';
- d.innerHTML='<b>Opening Stock: '+opening+'</b><br><span class="small">Bacha = Opening + Purchase - Sale</span>';
- box.insertBefore(d,box.children[2]||null)}})();
-/* 6. Item List Full Statement */
-function v115ItemRows(){var names=allItemNames();
- var q=(($('itemSearch')||{}).value||'').toLowerCase(),cat=(($('itemCatFilter')||{}).value||''),
- gd=(($('itemGodownFilter')||{}).value||''),sf=(($('itemStockFilter')||{}).value||'');
- return Object.keys(names).sort().map(function(n){var m=names[n],c=itemCalc(n,m);
-  return{name:n,m:m,c:c,godown:(m&&m.godown)||'Dukaan (Main)',cat:(m&&m.cat)||'',hsn:(m&&m.hsn)||'',unit:(m&&m.unit)||''}})
- .filter(function(r){if(q&&!(r.name.toLowerCase().includes(q)||r.hsn.toLowerCase().includes(q)||r.cat.toLowerCase().includes(q)))return false;
-  if(cat&&r.cat!==cat)return false;if(gd!==''&&((r.m&&r.m.godown)||'')!==gd)return false;
-  var low=(r.m&&+r.m.low)||2;if(sf==='low'&&!(r.c.bal>0&&r.c.bal<=low))return false;
-  if(sf==='in'&&!(r.c.bal>0))return false;if(sf==='out'&&r.c.bal>0)return false;return true})}
-window.itemReportPDF=function(share){var rows=v115ItemRows();
- if(!rows.length)return alert('Filter me koi item nahi hai');
- var totBal=0,totVal=0,low=0,out=0;
- var body=rows.map(function(r){var val=Math.round(r.c.bal*r.c.buy);totBal+=r.c.bal;totVal+=val;
-  var l=(r.m&&+r.m.low)||2;if(r.c.bal<=0)out++;else if(r.c.bal<=l)low++;
-  return[r.name+(r.cat?' ('+r.cat+')':'')+(r.hsn?' HSN '+r.hsn:''),r.godown,r.c.opening,r.c.pin,r.c.sout,
-   r.c.bal+' '+r.unit,r.c.buy||'-',r.c.sell||'-','Rs '+val,(r.c.buy&&r.c.sell)?('Rs '+(r.c.sell-r.c.buy)):'-']});
- reportOut(share,curB().name+'-Item-Full-Statement-'+todayStr()+'.pdf',curB().name+'/Report','',
- curB().name+' Item Full Statement - '+rows.length+' item',
- function(){return makeReportPDF('ITEM FULL STATEMENT',
-  [['Date',todayStr()],['Kul Item',rows.length],['Kul Bacha Stock',totBal],['Stock ki Kul Keemat','Rs '+totVal],
-   ['Low Stock',low+' item'],['Khatm (0 stock)',out+' item']],
-  ['Item','Godown','Opening','Aaya','Gaya','Bacha','Kharid','Bechna','Keemat','Profit'],
-  [42,20,14,12,12,16,16,16,22,20],body,'Rs '+totVal,'','Bacha = Opening + Purchase - Sale. Keemat = Bacha x Kharid Rate')})};
-/* 3. Payment Method Statement */
-function v115PayData(){var mon=($('pmMonth')||{}).value||'',method=($('pmMethod')||{}).value||'Cheque',
- type=($('pmType')||{}).value||'',rows=[];
- (DB.bills||[]).forEach(function(b){if(b.biz!=DB.curBiz)return;if(type&&b.type!==type)return;
-  if(mon&&String(b.date||'').slice(0,7)!==mon)return;if(v115NormPay(b.pay)!==method)return;
-  rows.push({date:b.date,kind:b.type+' Bill',no:b.no,party:b.party,amt:+b.grand||0,
-   extra:b.chequeNo?('Cheque '+b.chequeNo+(b.chequeDate?' | '+b.chequeDate:'')):''})});
- (DB.receipts||[]).forEach(function(r){if(r.biz!=DB.curBiz)return;
-  var rt=(r.type==='SUPPLIER'||r.type==='VENDOR')?'PURCHASE':'SALE';if(type&&rt!==type)return;
-  if(mon&&String(r.date||'').slice(0,7)!==mon)return;if(v115NormPay(r.mode||r.pay)!==method)return;
-  rows.push({date:r.date,kind:rt==='SALE'?'Receipt (mila)':'Receipt (diya)',no:r.no,party:r.party,amt:+r.amt||0,
-   extra:r.chequeNo?('Cheque '+r.chequeNo+(r.chequeDate?' | '+r.chequeDate:'')):''})});
- rows.sort(function(a,b){return String(a.date)<String(b.date)?-1:1});return{rows:rows,mon:mon,method:method,type:type}}
-window.v115PayShow=function(){var d=v115PayData(),tot=d.rows.reduce(function(a,r){return a+r.amt},0);
- $('pmResult').innerHTML='<div class="it" style="border:2px solid #16a34a"><b>'+esc(d.method)+' - Kul Rs '+tot+'</b> | '+d.rows.length+' entry'+(d.mon?' | Month '+d.mon:'')+'</div>'
- +d.rows.map(function(r){return '<div class="it"><b>'+esc(r.no)+'</b> ['+esc(r.kind)+'] '+r.date+'<br>'+esc(r.party)+' - <b>Rs '+r.amt+'</b>'+(r.extra?'<br><span class="small">'+esc(r.extra)+'</span>':'')+'</div>'}).join('')
- +(d.rows.length?'':'<div class="it">Is month me '+esc(d.method)+' ki koi entry nahi</div>')};
-window.v115PayPDF=function(share){var d=v115PayData();if(!d.rows.length)return alert('Koi entry nahi hai');
- var tot=d.rows.reduce(function(a,r){return a+r.amt},0);
- reportOut(share,curB().name+'-'+d.method+'-Statement.pdf',curB().name+'/Report','',
- curB().name+' '+d.method+' Statement Rs '+tot,
- function(){return makeReportPDF(d.method.toUpperCase()+' STATEMENT',
-  [['Month',d.mon||'Sab'],['Payment Method',d.method],['Type',d.type||'SALE + PURCHASE'],['Kul Entry',d.rows.length]],
-  ['Date','Type','No.','Party','Detail','Amount'],[24,32,32,42,32,28],
-  d.rows.map(function(r){return[r.date,r.kind,r.no,r.party,r.extra,'Rs '+r.amt]}),'Rs '+tot,'','')})};
-/* 5. Godown Statement */
-function v115GodownData(){var gd=($('gsGodown')||{}).value||'',mon=($('gsMonth')||{}).value||'';
- var rows=v115ItemRowsAll().filter(function(r){return ((r.m&&r.m.godown)||'')===gd});
- rows.forEach(function(r){r.aaya=0;r.gaya=0;itemRows(r.name).forEach(function(x){
-   if(mon&&String(x.date||'').slice(0,7)!==mon)return;
-   if(x.type==='PURCHASE')r.aaya+=x.qty;if(x.type==='SALE')r.gaya+=x.qty})});
- return{rows:rows,gd:gd||'Dukaan (Main)',mon:mon}}
-function v115ItemRowsAll(){var names=allItemNames();return Object.keys(names).sort().map(function(n){
- var m=names[n];return{name:n,m:m,c:itemCalc(n,m),unit:(m&&m.unit)||''}})}
-window.v115GodownShow=function(){var d=v115GodownData(),tb=0,tv=0;
- var html=d.rows.map(function(r){var val=Math.round(r.c.bal*r.c.buy);tb+=r.c.bal;tv+=val;
-  return '<div class="it"><b>'+esc(r.name)+'</b><br><span class="small">Opening '+r.c.opening+' | Aaya '+r.aaya+' | Gaya '+r.gaya+' | <b>Bacha '+r.c.bal+' '+esc(r.unit)+'</b><br>Kharid Rs '+r.c.buy+' | Bechna Rs '+r.c.sell+' | Keemat Rs '+val+'</span></div>'}).join('');
- $('gsResult').innerHTML='<div class="it" style="border:2px solid #7c3aed"><b>'+esc(d.gd)+'</b> | Item '+d.rows.length+' | Kul Bacha '+tb+' | Kul Keemat Rs '+tv+(d.mon?' | Aaya/Gaya month '+d.mon:'')+'</div>'+(html||'<div class="it">Is godown me koi item nahi</div>')};
-window.v115GodownPDF=function(share){var d=v115GodownData();if(!d.rows.length)return alert('Is godown me koi item nahi');
- var tb=0,tv=0,body=d.rows.map(function(r){var val=Math.round(r.c.bal*r.c.buy);tb+=r.c.bal;tv+=val;
-  return[r.name,r.c.opening,r.aaya,r.gaya,r.c.bal+' '+r.unit,r.c.buy||'-',r.c.sell||'-','Rs '+val]});
- reportOut(share,curB().name+'-Godown-'+d.gd+'-Statement.pdf',curB().name+'/Report','',
- curB().name+' Godown Statement '+d.gd,
- function(){return makeReportPDF('GODOWN STATEMENT',
-  [['Godown',d.gd],['Month (Aaya/Gaya)',d.mon||'Sab'],['Kul Item',d.rows.length],['Kul Bacha',tb]],
-  ['Item','Opening','Aaya','Gaya','Bacha','Kharid','Bechna','Keemat'],[52,20,16,16,22,20,20,24],
-  body,'Rs '+tv,'','Bacha = Opening + Kul Purchase - Kul Sale')})};
-/* Naye card lagao */
-function v115Inject(){v115FixData();
- var hisab=$('p-hisab');
- if(hisab&&!$('pmCard')){var c=document.createElement('div');c.className='card';c.id='pmCard';
-  c.innerHTML='<h3>Payment Method Statement</h3><div class="small">Cheque / Cash / UPI se is month kitna mila ya diya</div>'
-  +'<label>Month</label><input id="pmMonth" type="month">'
-  +'<div class="row"><select id="pmMethod"><option>Cheque</option><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option value="Udhari">Credit (Udhari)</option></select>'
-  +'<select id="pmType"><option value="">SALE + PURCHASE</option><option value="SALE">SALE (mila)</option><option value="PURCHASE">PURCHASE (diya)</option></select></div>'
-  +'<button class="g" onclick="v115PayShow()">STATEMENT DIKHAO</button>'
-  +'<div class="row" style="margin-top:6px"><button class="b sm" onclick="v115PayPDF(0)">PDF</button><button class="g sm" style="background:#25D366" onclick="v115PayPDF(1)">WHATSAPP SHARE</button></div><div id="pmResult"></div>';
-  hisab.insertBefore(c,hisab.firstChild);
-  var pm=$('pmMonth');if(pm)pm.value=todayStr().slice(0,7)}
- var gc=$('godownCard');
- if(gc&&!$('gsCard')){var g=document.createElement('div');g.id='gsCard';
-  g.innerHTML='<hr><h3>Godown Statement</h3><label>Godown</label><select id="gsGodown"></select>'
-  +'<label>Month (Aaya/Gaya ke liye, khali = sab)</label><input id="gsMonth" type="month">'
-  +'<button class="g" onclick="v115GodownShow()">GODOWN STATEMENT DIKHAO</button>'
-  +'<div class="row" style="margin-top:6px"><button class="b sm" onclick="v115GodownPDF(0)">PDF</button><button class="g sm" style="background:#25D366" onclick="v115GodownPDF(1)">WHATSAPP SHARE</button></div><div id="gsResult"></div>';
-  gc.appendChild(g)}
- var gs=$('gsGodown');
- if(gs){var cur=gs.value;var opts='<option value="">Dukaan (Main)</option>'+((typeof godowns==='function')?godowns().map(function(x){return '<option>'+esc(x.name)+'</option>'}).join(''):'');
-  if(gs.innerHTML!==opts){gs.innerHTML=opts;gs.value=cur}}}
-setInterval(v115Inject,1200);setTimeout(v115Inject,600);
-</script>
-</body></html>';
+ var html='<html><head><meta charset="utf-8"></head><body><h3>'+esc(curB().name)+' Balance Sheet '+bs.upto+'</h3><table border="1">'+rows+'</table></body></html>';
  var a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel'}));
  a.download=curB().name+'-BalanceSheet-'+bs.upto+'.xls';a.click()}
@@ -4095,7 +3845,7 @@ function staffKickOut(){
 /* ===== V112 NEW VERSION UPDATE POPUP =====
    Din me 2 baar popup. 5 din baad Baad Me band, sirf Download chalega.
    Setting me New Version Check button bhi hai. */
-var APP_VER=114;
+var APP_VER=115;
 var VERSION_URL='https://pritamcctvservices.github.io/kashvi-billbook/version.json';
 var updInfo=null,updForced=false;
 function updState(){try{return JSON.parse(localStorage.getItem('KASHVI_UPDATE_STATE')||'{}')}catch(e){return{}}}
@@ -4161,7 +3911,7 @@ function downloadApkFromWeb(){
  fetch(VERSION_URL+'?t='+Date.now(),{cache:'no-store'})
  .then(function(r){return r.json()})
  .then(function(info){location.href=info.apkUrl})
- .catch(function(){location.href='https://github.com/pritamcctvservices/KASHVI/releases/download/V112/KASHVI-BILLBOOK-V112.apk'});
+ .catch(function(){location.href='https://github.com/pritamcctvservices/KASHVI/releases/download/V115/KASHVI-BILLBOOK-V115.apk'});
 }
 /* APK ke andar ye button nahi dikhega, sirf website par dikhega */
 if(window.AndroidFolder){var _ab=document.getElementById('apkDlBtn');if(_ab)_ab.style.display='none';
