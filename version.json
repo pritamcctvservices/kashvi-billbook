@@ -1,1 +1,6 @@
-{"apkUrl":"https://github.com/pritamcctvservices/KASHVI/releases/download/V119/KASHVI-BILLBOOK-V119.apk","force":false,"message":"Nayi suvidha aayi hai. Update kar lo.","version":119}
+{
+ "version": 119,
+ "message": "Nayi suvidha aayi hai. Update kar lo.",
+ "apkUrl": "https://github.com/pritamcctvservices/KASHVI/releases/download/V119/KASHVI-BILLBOOK-V119.apk",
+ "force": false
+}
